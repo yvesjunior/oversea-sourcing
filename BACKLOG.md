@@ -38,8 +38,8 @@ tracked to delivery** — with the PDF report available throughout.
 
 ### START HERE — handoff, 2026-09-14 (read this first)
 
-**Built 2026-12-01, on `main`, NOT deployed — `main` is ahead of prod by this:
-the public home page.** The designer's prototype (`osi-new-design`, revision
+**Prod = `c02e3b3` (deploy #51, 2026-12-01) — the public home page is live.**
+`main` and prod are level, bar the commit that records this. The designer's prototype (`osi-new-design`, revision
 `c6edf9a`) is now the anonymous face of `/`, inside the app — no separate
 server. `PublicHome.tsx` + `src/landing.css` + `public/landing/` (five files,
 3.3 MB, the globe film is 2.1 MB of it); `landing.*` keys in both locales;
@@ -63,9 +63,29 @@ come from the designer and now stand without a source link; the English text,
 which is a translation written here, not the designer's. The page title is
 French in both languages, like every other page title.
 
-**Prod = `70abbdc` (deploy #50, 2026-11-19)** — Phase V tasks V01–V31:
-slices 1 to 5 complete. `main` and prod are level, bar the commit that
-records this. **Deploy #50 carried eight tasks and one correction: V24** (KPI #2 on landed cost; migration **0063**,
+**Deploy #51 verification** — backup `osi-20261201-194857.sql.gz` (31 M,
+`gzip -t` passed) + its uploads archive (85 B, not opened), taken at 19:48:57
+local, **before** `deploy.sh` was started. Build gate passed locally (1049
+tests; `verify-build.sh` run by the script, its boot check pointed at the dev
+database). No migration. Read on the VM before: `git log` at `70abbdc`,
+working tree clean bar untracked `.env` copies. Read after: `git log` at
+`c02e3b3`; `web`, `worker`, `worker-research` up; `migrate` exited 0;
+`__drizzle_migrations` still holds 68 rows; no line containing "error" in
+`web`'s log since the restart. **Read on https://osi-solutions.com after:** `/`
+answers 200 with the new page (title « OSI Solutions — Import-export
+industriel », one `.osi-landing`, no `noindex`); its links are `#main`, `/`,
+`/#methode`, `/#reseau`, `/#financement`, `/login`, `/signup` and nothing
+else; the film, its poster and the three photographs answer 200 with the
+byte sizes of the committed files; `/login` and `/signup` answer 200; with
+the `osi-lang=en` cookie the page is served in English. **Not done on prod:**
+no sign-in — the dashboard behind `/` was checked in dev only, and the page
+was not opened in a browser on the live site (the film playing, the layout).
+**Data, counted after only:** 19 requests, 13 users, 67 suppliers, 3 quotes
+(17 requests at deploy #50; the deploy runs no migration and writes no row,
+and the dump above holds the state before it).
+
+**Before it: `70abbdc` (deploy #50, 2026-11-19)** — Phase V tasks V01–V31:
+slices 1 to 5 complete. **Deploy #50 carried eight tasks and one correction: V24** (KPI #2 on landed cost; migration **0063**,
 additive — two nullable columns), **V25** (the Transaction Room;
 migration **0064**, additive — three tables, seven nullable or defaulted
 columns), **V26** (a supplier signs in the portal; no migration; behind
@@ -483,6 +503,7 @@ deploy failed mid-session and prod was rolled back; see #24.
 | 23 | `5b90649` | — | **the platform workspace can no longer be deleted** — the org-plugin's own `POST /organization/delete` bypassed `destroyWorkspace`; guard moved into a `beforeDeleteOrganization` hook |
 | 24 | `95b825a` | — | **filters on all four ops lists** (multi-account + week/month/year/custom period) · **the global supplier directory is staff-only** · the DB cleared for fresh testing. *First attempt (`77d37b0`) took prod down — see the chunk-cycle note* |
 | 25 | `b7481d6` | — | **"linked supplier" widened to four traces** (matched · quoted · dealt · contract party) · **a session opens in your PERSONAL workspace** when you have one · the discovery store cleared for a cold research test |
+| 51 | `c02e3b3` | — | **The public home page.** The designer's prototype is the anonymous face of `/`, inside the app: `PublicHome.tsx`, `src/landing.css`, `public/landing/` (3.3 MB), `landing.*` keys in both locales. Home page only (the `reseau-osi` variant set aside), no link that leaves OSI, no pause button on the globe film (owner, 2026-12-01). The anonymous request form and the zero-value stat tiles leave `/`; the form is at `/demandes`, behind an account. Signed-in users keep the dashboard. Open, the owner's to confirm: usage rights for the photographs and the film; the three statements about government programmes, now without a source link. |
 | 50 | `70abbdc` | 0063–0067 | **Slices 4 and 5 complete (Phase V · V24–V31), and the contracts stop calling a unit price the total.** KPI #2 on landed cost per unit, stored exchange rates · the Transaction Room · a supplier signs in the portal (`contracts.supplier_signature`, OFF) · milestones and proofs · inspection and conformity issues · transport and customs · the buyer confirms reception · staff close and the supplier's history feeds KPI #1 · contract template version 2 (« Prix unitaire convenu », no total printed), the stale-draft notice, « Prix unitaire » on the contract screens and for insurance and customs partners. **Also at this deploy, outside the repo:** `AI_CHAT` set to `true` in the VM's `.env` (owner) — D16 not settled. **Expected to be visible to today's users — not opened on prod:** the assistant on the request form and on a draft · « Commandes » enabled in the menu (prod holds no dossier) |
 | 49 | `dc0964b` | 0055–0062 | **Slices 2 and 3, and slice 4 up to V23 (Phase V · V18–V20, V03, V15–V17, V21–V23) plus the search-model fix.** Recorded in the handoff above, « Deploy #49 verification »; this row was added on 2026-11-19 so the table has no gap |
 | 48 | `e61b229` | 0054 | **The buyer's side of the Decision Pack, and the end of slice 1 (Phase V · V12–V14) — the pack-flow switch stays OFF, release stays MANUAL.** The buyer's pack page (ranked offers, landed-cost lines, why each rank) · choosing an offer from the pack opens the dossier, and the deal remembers its pack · automatic release, built and selected by nobody: a pack leaves at the close of its round only if the mode stored on it says so, the round brought an offer, and no person has touched it · « Ce que la revue a changé », a second tab on `/interne/packs` · wording that no longer claims a review nobody made. **Visible to today's users:** the owner can now select « Activé » (pack flow) and « Automatique » (release) in the platform settings — both left at their defaults · the fix that makes `/demandes/$id/rapport` show the report instead of the dossier (seen in dev; not checked on prod) · the label for India |
