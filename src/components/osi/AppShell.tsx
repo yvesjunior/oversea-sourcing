@@ -30,6 +30,11 @@ export function AppShell({
     );
   }
 
+  // The public home page (2026-12-01) is a full-bleed page of its own: `/`
+  // for a visitor with no session. Signed in, the same address is the
+  // dashboard and takes the shell below.
+  if (pathname === "/" && !session) return <>{children}</>;
+
   // Auth pages render without the app chrome (no sidebar, no topbar).
   if (BARE_ROUTES.some((p) => pathname.startsWith(p))) {
     return (

@@ -2609,5 +2609,124 @@
       "partially_signed": "En cours de signature",
       "signed": "Signé"
     }
+  },
+  "landing": {
+    "skip": "Aller au contenu",
+    "brandAria": "OSI Solutions, accueil",
+    "nav": {
+      "label": "Navigation principale",
+      "method": "Notre approche",
+      "services": "Nos services",
+      "funding": "Aides et financement"
+    },
+    "signIn": "Se connecter",
+    "hero": {
+      "eyebrow": "OSI est là pour les entreprises",
+      "title": "Le monde à portée<br/>de <em>commande.</em>",
+      "lead": "Un approvisionnement facile, où que se trouve le produit.",
+      "text": "Au Canada ou à l’étranger, OSI trouve les fournisseurs, réunit les offres et coordonne le transport et les douanes. Vous gardez la décision finale, avec le coût livré et les conditions en main.",
+      "cta": "Créer mon compte OSI"
+    },
+    "method": {
+      "title": "Du premier besoin à votre signature",
+      "text": "Vous précisez ce que vous cherchez et vous prenez la décision finale. OSI coordonne les démarches entre les deux.",
+      "steps": {
+        "describe": {
+          "title": "Vous décrivez le produit",
+          "text": "Indiquez le produit, la quantité et le lieu de livraison. OSI clarifie les exigences avec vous."
+        },
+        "prepare": {
+          "title": "OSI prépare les offres",
+          "text": "Nous sollicitons les fournisseurs et réunissons les prix, les délais et les coûts liés à l’acheminement."
+        },
+        "sign": {
+          "title": "Vous validez et signez",
+          "text": "Choisissez votre offre après avoir examiné le coût livré et les conditions. OSI coordonne ensuite la livraison avec les partenaires."
+        }
+      }
+    },
+    "services": {
+      "title": "Ce qu’OSI prend en charge pour votre entreprise",
+      "text": "Pièces, matières premières ou produits finis : vous décrivez votre besoin, et OSI coordonne les démarches jusqu’à la livraison.",
+      "transport": {
+        "title": "Préparer le transport et les douanes",
+        "text": "Nous coordonnons les partenaires qui chiffrent le fret, le courtage et l’inspection selon les besoins du dossier.",
+        "alt": "Porte-conteneurs en cours de transport"
+      },
+      "supplier": {
+        "title": "Trouver le bon fournisseur",
+        "text": "Nous sollicitons des fabricants au Canada et à l’étranger et réunissons leurs prix, leurs délais et leurs documents de conformité.",
+        "alt": "Palettes et stocks dans un entrepôt logistique"
+      },
+      "compare": {
+        "title": "Comparer avant de signer",
+        "text": "Vous comparez le coût livré et les conditions. Après la signature, OSI coordonne la suite.",
+        "alt": "Conteneurs vus du ciel dans un terminal portuaire"
+      }
+    },
+    "cost": {
+      "title": "Vous connaissez le coût avant de signer.",
+      "text": "Dans cet exemple, OSI compare cinq offres pour 1 000 boîtiers en aluminium à livrer à Montréal. L’offre recommandée coûte 300 $ de plus que la moins chère et arrive 14 jours plus tôt.",
+      "eyebrow": "Exemple de coût livré",
+      "goods": "Marchandise",
+      "goodsValue": "10 000 $",
+      "freight": "Transport",
+      "freightValue": "1 400 $",
+      "duties": "Droits et taxes",
+      "dutiesValue": "700 $",
+      "inspection": "Inspection",
+      "inspectionValue": "300 $",
+      "total": "Total estimé",
+      "totalValue": "12 400 $ CA",
+      "note": "Livraison estimée à 24 jours. Frais OSI à confirmer."
+    },
+    "funding": {
+      "title": "Aides et financement pour vos projets d’importation",
+      "text": "Au Québec et au Canada, certaines aides visent un projet d’investissement, l’achat d’équipement ou la réexportation. Vérifiez les critères du programme avant de compter sur un montant dans votre budget.",
+      "essor": {
+        "topic": "Québec · Investissement",
+        "title": "Moderniser votre équipement avec ESSOR",
+        "text": "Le volet 2 soutient certains projets de productivité ou d’expansion au Québec. L’acquisition et l’implantation d’équipements peuvent faire partie des dépenses admissibles selon le projet."
+      },
+      "loan": {
+        "topic": "Canada · Prêt aux PME",
+        "title": "Financer l’achat de matériel",
+        "text": "Le Programme de financement des petites entreprises du Canada aide les entreprises admissibles à accéder à un prêt auprès d’un prêteur participant. Celui-ci examine le dossier et les dépenses à financer."
+      },
+      "drawback": {
+        "topic": "Canada · Droits de douane",
+        "title": "Importer pour réexporter",
+        "text": "Si les marchandises importées sont ensuite exportées, l’ASFC prévoit, sous conditions, des mécanismes d’exonération ou de remboursement des droits. Le parcours dépend notamment de l’étape où se trouve votre dossier."
+      }
+    },
+    "stories": {
+      "title": "À quoi ça ressemble pour votre entreprise ?",
+      "text": "Trois scénarios fictifs pour illustrer le type de mandat qu’OSI peut prendre en charge.",
+      "manufacturer": {
+        "topic": "Scénario fictif · Fabricant",
+        "title": "Une pièce difficile à trouver",
+        "text": "L’équipe transmet son dessin technique. OSI cherche des ateliers capables de tenir les tolérances et détaille le coût d’un premier lot avec inspection.",
+        "quote": "« On pouvait comparer le prix du lot et celui de l’inspection avant de décider. »"
+      },
+      "distributor": {
+        "topic": "Scénario fictif · Distributeur",
+        "title": "Une gamme à lancer",
+        "text": "L’entreprise fixe sa quantité de départ. OSI réunit des offres qui incluent les délais de production et de transport, pour que l’équipe puisse choisir avant de s’engager.",
+        "quote": "« On voyait enfin quand chaque offre pouvait arriver chez nous. »"
+      },
+      "sme": {
+        "topic": "Scénario fictif · PME industrielle",
+        "title": "Un deuxième fournisseur",
+        "text": "L’acheteur veut limiter le risque de rupture. OSI compare un fournisseur local et un fournisseur étranger sur la disponibilité et le coût livré.",
+        "quote": "« On a pu comparer les deux options sur le coût rendu à notre entrepôt. »"
+      }
+    },
+    "closing": {
+      "title": "Commencez avec un seul produit.",
+      "text": "Créez votre compte, puis indiquez ce que vous cherchez et où le livrer. OSI s’occupe de réunir les offres et de chiffrer le trajet jusqu’à destination."
+    },
+    "footer": {
+      "tagline": "Import-export industriel"
+    }
   }
 }

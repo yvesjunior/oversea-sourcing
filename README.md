@@ -39,15 +39,33 @@ pushes to `main` sync back into Lovable, so avoid rewriting published history.
 facilitation handoff is the bridge to the supplier side. Multi-tenant buyer
 workspaces from day one. Payments are **track-only**; escrow is deferred.
 
-**Public landing, gated action.** `/` needs no login — anyone can type their
-need. Clicking *Lancer la recherche* is the auth gate: the draft is preserved
-across login/signup and comes back in the form — the buyer presses the button
-themselves. It is deliberately NOT created automatically (owner 2026-08-29:
-*"if not, cancel it, do not run, so we will not spend some token"*): a research
-pass costs money, so launching one stays an act the buyer performs. Drafts
-older than **1 h are discarded**, never resurrected — the draft exists to
-carry someone across the login gate, not to be kept. Every
-other route requires auth.
+**Public home page, account first (2026-12-01).** `/` needs no login and has
+two faces. A visitor with no session gets the **public home page** — the
+designer's page brought into the app: `src/components/osi/PublicHome.tsx`,
+styles in `src/landing.css` (scoped under `.osi-landing`, one look, it does not
+follow the light/dark switch), pictures and the globe film in
+`public/landing/`. It renders without the application chrome (`AppShell` steps
+aside for `/` when there is no session), in French and English (`landing.*`
+keys). A signed-in user gets the dashboard at the same address. Nothing is
+fetched for an anonymous visitor: the page shows no data.
+
+**Every link on it stays inside OSI** (owner 2026-12-01: *"get rid of any link
+that redirect to external or another page that is not our osi"*): the section
+anchors, `/signup` and `/login`. The prototype's fictional buyer space, its
+"Essayer avec un exemple" links and the three government programme links were
+not brought over; the financing section keeps its text, unlinked. The
+prototype's second page (`reseau-osi`, three audiences) was set aside by the
+owner the same day.
+
+**The request form is no longer public.** It used to sit on `/` for anonymous
+visitors, with *Lancer la recherche* as the auth gate. It now lives only at
+`/demandes`, behind an account: a visitor creates the account first, then
+describes the need. Launching a search is still an act the buyer performs
+(owner 2026-08-29: *"if not, cancel it, do not run, so we will not spend some
+token"*). The draft that carried a typed need across the login gate still
+exists for one case — a session that expires while the form is open at
+`/demandes` — and drafts older than **1 h are discarded**, never resurrected.
+Every other route requires auth.
 
 ### Supplier data strategy (hybrid)
 

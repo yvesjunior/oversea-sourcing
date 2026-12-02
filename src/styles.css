@@ -1,6 +1,9 @@
 @import "tailwindcss" source(none);
 @source "../src";
 @import "tw-animate-css";
+/* The public home page — scoped under .osi-landing, unlayered on purpose so it
+   outranks the base layer below. */
+@import "./landing.css";
 
 @custom-variant dark (&:is(.dark *));
 

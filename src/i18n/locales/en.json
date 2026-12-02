@@ -2609,5 +2609,124 @@
       "partially_signed": "Being signed",
       "signed": "Signed"
     }
+  },
+  "landing": {
+    "skip": "Skip to content",
+    "brandAria": "OSI Solutions, home",
+    "nav": {
+      "label": "Main navigation",
+      "method": "Our approach",
+      "services": "Our services",
+      "funding": "Grants and financing"
+    },
+    "signIn": "Sign in",
+    "hero": {
+      "eyebrow": "OSI is here for businesses",
+      "title": "The world,<br/>one <em>order</em> away.",
+      "lead": "Easy sourcing, wherever the product is.",
+      "text": "In Canada or abroad, OSI finds the suppliers, gathers the offers and coordinates shipping and customs. You keep the final decision, with the landed cost and the terms in hand.",
+      "cta": "Create my OSI account"
+    },
+    "method": {
+      "title": "From the first need to your signature",
+      "text": "You say what you are looking for and you make the final decision. OSI coordinates the steps in between.",
+      "steps": {
+        "describe": {
+          "title": "You describe the product",
+          "text": "Give the product, the quantity and the delivery location. OSI clarifies the requirements with you."
+        },
+        "prepare": {
+          "title": "OSI prepares the offers",
+          "text": "We contact suppliers and gather the prices, the lead times and the costs of getting the goods to you."
+        },
+        "sign": {
+          "title": "You approve and sign",
+          "text": "Choose your offer after reviewing the landed cost and the terms. OSI then coordinates delivery with the partners."
+        }
+      }
+    },
+    "services": {
+      "title": "What OSI takes on for your business",
+      "text": "Parts, raw materials or finished goods: you describe your need, and OSI coordinates the steps through to delivery.",
+      "transport": {
+        "title": "Arrange shipping and customs",
+        "text": "We coordinate the partners who quote freight, brokerage and inspection as the file requires.",
+        "alt": "Container ship under way"
+      },
+      "supplier": {
+        "title": "Find the right supplier",
+        "text": "We contact manufacturers in Canada and abroad and gather their prices, lead times and compliance documents.",
+        "alt": "Pallets and stock in a logistics warehouse"
+      },
+      "compare": {
+        "title": "Compare before you sign",
+        "text": "You compare the landed cost and the terms. After signature, OSI coordinates what follows.",
+        "alt": "Containers seen from above in a port terminal"
+      }
+    },
+    "cost": {
+      "title": "You know the cost before you sign.",
+      "text": "In this example, OSI compares five offers for 1,000 aluminium enclosures to be delivered in Montréal. The recommended offer costs $300 more than the cheapest and arrives 14 days sooner.",
+      "eyebrow": "Landed cost example",
+      "goods": "Goods",
+      "goodsValue": "$10,000",
+      "freight": "Shipping",
+      "freightValue": "$1,400",
+      "duties": "Duties and taxes",
+      "dutiesValue": "$700",
+      "inspection": "Inspection",
+      "inspectionValue": "$300",
+      "total": "Estimated total",
+      "totalValue": "CA$12,400",
+      "note": "Estimated delivery in 24 days. OSI fees to be confirmed."
+    },
+    "funding": {
+      "title": "Grants and financing for your import projects",
+      "text": "In Québec and in Canada, some programs target an investment project, an equipment purchase or re-export. Check the program’s criteria before counting on an amount in your budget.",
+      "essor": {
+        "topic": "Québec · Investment",
+        "title": "Modernize your equipment with ESSOR",
+        "text": "Component 2 supports certain productivity or expansion projects in Québec. Buying and installing equipment can be among the eligible expenses, depending on the project."
+      },
+      "loan": {
+        "topic": "Canada · Small business loan",
+        "title": "Finance an equipment purchase",
+        "text": "The Canada Small Business Financing Program helps eligible businesses get a loan from a participating lender, which reviews the file and the expenses to be financed."
+      },
+      "drawback": {
+        "topic": "Canada · Customs duties",
+        "title": "Import to re-export",
+        "text": "If imported goods are later exported, the CBSA provides, under conditions, for relief from duties or a refund of them. The path depends in part on the stage your file has reached."
+      }
+    },
+    "stories": {
+      "title": "What does it look like for your business?",
+      "text": "Three fictional scenarios to illustrate the kind of mandate OSI can take on.",
+      "manufacturer": {
+        "topic": "Fictional scenario · Manufacturer",
+        "title": "A hard-to-find part",
+        "text": "The team sends its technical drawing. OSI looks for shops able to hold the tolerances and details the cost of a first batch with inspection.",
+        "quote": "“We could compare the price of the batch and of the inspection before deciding.”"
+      },
+      "distributor": {
+        "topic": "Fictional scenario · Distributor",
+        "title": "A product line to launch",
+        "text": "The company sets its starting quantity. OSI gathers offers that include production and shipping lead times, so the team can choose before committing.",
+        "quote": "“We could finally see when each offer could reach us.”"
+      },
+      "sme": {
+        "topic": "Fictional scenario · Industrial SME",
+        "title": "A second supplier",
+        "text": "The buyer wants to limit the risk of a stock-out. OSI compares a local supplier and a foreign one on availability and landed cost.",
+        "quote": "“We were able to compare both options on the cost delivered to our warehouse.”"
+      }
+    },
+    "closing": {
+      "title": "Start with a single product.",
+      "text": "Create your account, then tell us what you are looking for and where to deliver it. OSI gathers the offers and prices the route to destination."
+    },
+    "footer": {
+      "tagline": "Industrial import-export"
+    }
   }
 }

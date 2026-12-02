@@ -38,6 +38,31 @@ tracked to delivery** — with the PDF report available throughout.
 
 ### START HERE — handoff, 2026-09-14 (read this first)
 
+**Built 2026-12-01, on `main`, NOT deployed — `main` is ahead of prod by this:
+the public home page.** The designer's prototype (`osi-new-design`, revision
+`c6edf9a`) is now the anonymous face of `/`, inside the app — no separate
+server. `PublicHome.tsx` + `src/landing.css` + `public/landing/` (five files,
+3.3 MB, the globe film is 2.1 MB of it); `landing.*` keys in both locales;
+`AppShell` renders `/` without chrome when there is no session; the `/` loader
+fetches nothing for an anonymous visitor. No migration, no new route, no new
+public path. **Owner's scope, same day:** home page only — the `reseau-osi`
+variant ignored, and no link that leaves OSI (the fictional demo, its "Essayer
+avec un exemple" links and the three government links are out; the financing
+text stays, unlinked), and no pause button on the globe film: it plays on
+its own, except for a visitor who asked for reduced motion or reduced data,
+who keeps the still picture. **What it removes:** the anonymous request form and the
+zero-value stat tiles on `/`; the form is at `/demandes` only, behind an
+account. `HeroPrompt`'s `user: null` branch is now unreachable from a route
+and was left in place. **Checked in dev:** French and English, 1024 px and
+375 px, sign-in and sign-out switching between the two faces; 38 elements
+measured against the prototype at the same width, identical. **Not verified —
+the owner's to confirm:** the usage rights for the three photographs and the
+globe film; the three statements about government programmes (ESSOR volet 2,
+the Canada Small Business Financing Program, the CBSA's duty relief), which
+come from the designer and now stand without a source link; the English text,
+which is a translation written here, not the designer's. The page title is
+French in both languages, like every other page title.
+
 **Prod = `70abbdc` (deploy #50, 2026-11-19)** — Phase V tasks V01–V31:
 slices 1 to 5 complete. `main` and prod are level, bar the commit that
 records this. **Deploy #50 carried eight tasks and one correction: V24** (KPI #2 on landed cost; migration **0063**,
