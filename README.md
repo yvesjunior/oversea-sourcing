@@ -2408,7 +2408,8 @@ choose between the two, not a price list.
 
 **Not changed:** a request already sealed by a `succeeded` run that found
 nobody stays sealed — "Relancer la recherche" is offered on a `failed` run
-only. Requests 3036–3040 are in that state.
+only. Requests 3036–3040 were in that state and were relaunched by hand on
+2026-12-07 (BACKLOG, START HERE).
 
 ### The cahier des charges and the KPI profile — two records per request (V19)
 

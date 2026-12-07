@@ -43,9 +43,17 @@ on `balanced` and `best`.** `main` and prod are level, bar the commit that
 records this. Every search on the `balanced` tier had returned nobody since
 2026-11-20 (a tester reported it: "0 fournisseur" on each request for two
 weeks) — cause and fix in "The search cap that ate the results" below.
-**Open, the owner's call:** requests 3036–3040 are still sealed by their empty
-`succeeded` runs — mark those five runs `failed` so "Relancer la recherche"
-appears on them, or leave them and have the tester submit again.
+**Requests 3036–3040 were relaunched the same day, on the owner's instruction**
+("relance les"), and each now holds a Top-N: 5, 3, 5, 5 and 5 matches from 13,
+3, 5, 7 and 14 candidates. Done one at a time by a script run inside prod's
+`worker-research` container, with the steps of `rerunResearchFn` and no
+session: the empty `succeeded` run marked `failed` (its `error` says why),
+`report_ready → searching`, a `research.rerun` event, an audit row (actor
+"ops script (search incident 2026-12-07)"), then the research queue. About 70 s
+and $0.16–$0.19 each, $0.85 in all; five `report_ready` notifications went to
+the requester, as on any relaunch. This is also the end-to-end check the two
+deploys lacked: dossier state → research worker → pipeline → matches, on prod.
+The script was removed from the container afterwards; it is not in the repo.
 
 **Deploys #52 and #53 verification** — a backup before each
 (`osi-20261207-140245.sql.gz` and `osi-20261207-141529.sql.gz`, 31 M each,
@@ -59,9 +67,9 @@ container** — the deployed code and prod's key, on request 3040's brief, with
 no read or write to the database: after #52, `balanced` 15 suppliers but only
 through the direct-call retry (the scripted pass was cut off at `max_tokens`);
 after #53, `balanced` **14 suppliers in 61 s** ($0.16) and `best` **10
-suppliers in 103 s** ($0.42). **Not verified:** a request going through the
-queue end to end on prod (dossier → worker → Top-N) — no request was launched,
-and the five sealed ones were not touched.
+suppliers in 103 s** ($0.42). The queue end to end was checked afterwards, by
+the relaunch of 3036–3040 (above) — on `balanced` only; no request has run
+through the queue on `best`.
 
 **Before it: `c02e3b3` (deploy #51, 2026-12-01) — the public home page is live.**
 `main` and prod are level, bar the commit that records this. The designer's prototype (`osi-new-design`, revision
@@ -2357,8 +2365,9 @@ Both versions log the findings whenever extraction makes nobody of them.
 
 **Still open:**
 
-- Requests 3036–3040 are sealed (a `succeeded` run is never re-run) — the
-  owner's call, see START HERE.
+- ~~Requests 3036–3040 are sealed~~ — relaunched 2026-12-07, see START HERE.
+  The general case stays: a `succeeded` run that found nobody can only be
+  re-run by hand, as was done here; the dossier offers nothing.
 - **Nothing alerts staff to a streak of empty runs.** A run that found nobody
   after billed searches looks like success on every screen; this one was
   found by a tester, after seventeen days.
