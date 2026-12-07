@@ -38,14 +38,32 @@ tracked to delivery** — with the PDF report available throughout.
 
 ### START HERE — handoff, 2026-09-14 (read this first)
 
-**2026-12-07 — every search on the `balanced` tier had returned nobody since
-2026-11-20; fixed — see "The search cap that ate the results" below.**
-A tester reported it ("0 fournisseur" on each request for two weeks). Requests
-3036–3040 are still sealed by their empty `succeeded` runs — **open, the
-owner's call**: mark those five runs `failed` so "Relancer la recherche"
+**Prod = `ad4fd6a` (deploy #53, 2026-12-07) — the supplier search works again
+on `balanced` and `best`.** `main` and prod are level, bar the commit that
+records this. Every search on the `balanced` tier had returned nobody since
+2026-11-20 (a tester reported it: "0 fournisseur" on each request for two
+weeks) — cause and fix in "The search cap that ate the results" below.
+**Open, the owner's call:** requests 3036–3040 are still sealed by their empty
+`succeeded` runs — mark those five runs `failed` so "Relancer la recherche"
 appears on them, or leave them and have the tester submit again.
 
-**Prod = `c02e3b3` (deploy #51, 2026-12-01) — the public home page is live.**
+**Deploys #52 and #53 verification** — a backup before each
+(`osi-20261207-140245.sql.gz` and `osi-20261207-141529.sql.gz`, 31 M each,
+`gzip -t` passed; uploads archives 85 B, not opened), and no research run
+`running` on prod at either moment. Build gate passed locally both times
+(1052 then 1053 tests; `verify-build.sh` run by the script, boot check on the
+dev database, HTTP 200). No migration. Read on the VM after #53: `git log` at
+`ad4fd6a`; `web`, `worker`, `worker-research` up; https://osi-solutions.com/
+answers 200. **The search itself, run inside prod's `worker-research`
+container** — the deployed code and prod's key, on request 3040's brief, with
+no read or write to the database: after #52, `balanced` 15 suppliers but only
+through the direct-call retry (the scripted pass was cut off at `max_tokens`);
+after #53, `balanced` **14 suppliers in 61 s** ($0.16) and `best` **10
+suppliers in 103 s** ($0.42). **Not verified:** a request going through the
+queue end to end on prod (dossier → worker → Top-N) — no request was launched,
+and the five sealed ones were not touched.
+
+**Before it: `c02e3b3` (deploy #51, 2026-12-01) — the public home page is live.**
 `main` and prod are level, bar the commit that records this. The designer's prototype (`osi-new-design`, revision
 `c6edf9a`) is now the anonymous face of `/`, inside the app — no separate
 server. `PublicHome.tsx` + `src/landing.css` + `public/landing/` (five files,
@@ -510,6 +528,8 @@ deploy failed mid-session and prod was rolled back; see #24.
 | 23 | `5b90649` | — | **the platform workspace can no longer be deleted** — the org-plugin's own `POST /organization/delete` bypassed `destroyWorkspace`; guard moved into a `beforeDeleteOrganization` hook |
 | 24 | `95b825a` | — | **filters on all four ops lists** (multi-account + week/month/year/custom period) · **the global supplier directory is staff-only** · the DB cleared for fresh testing. *First attempt (`77d37b0`) took prod down — see the chunk-cycle note* |
 | 25 | `b7481d6` | — | **"linked supplier" widened to four traces** (matched · quoted · dealt · contract party) · **a session opens in your PERSONAL workspace** when you have one · the discovery store cleared for a cold research test |
+| 53 | `ad4fd6a` | — | **The search is called directly on every tier.** `allowed_callers: ["direct"]` on `web_search_20260209`, the search's `max_tokens` 8,000 → 16,000, a pass cut off before naming anyone is a failed run (`IncompleteSearchError`); #52's budget prompt, doubled cap and retry removed. Run inside prod's research worker on request 3040's brief: `balanced` 14 suppliers in 61 s, `best` 10 in 103 s. |
+| 52 | `833dcd4` | — | **The search cap no longer kills the model's search script.** Every search on `balanced` had returned nobody since deploy #49 (requests 3036–3040): `max_uses` aborts a script that asks for one search too many, with the results it had fetched. Budget stated to the model, cap doubled, direct-call retry, findings logged when they name nobody. Superseded the same day by #53, after a pass was cut off at `max_tokens` on prod. |
 | 51 | `c02e3b3` | — | **The public home page.** The designer's prototype is the anonymous face of `/`, inside the app: `PublicHome.tsx`, `src/landing.css`, `public/landing/` (3.3 MB), `landing.*` keys in both locales. Home page only (the `reseau-osi` variant set aside), no link that leaves OSI, no pause button on the globe film (owner, 2026-12-01). The anonymous request form and the zero-value stat tiles leave `/`; the form is at `/demandes`, behind an account. Signed-in users keep the dashboard. Open, the owner's to confirm: usage rights for the photographs and the film; the three statements about government programmes, now without a source link. |
 | 50 | `70abbdc` | 0063–0067 | **Slices 4 and 5 complete (Phase V · V24–V31), and the contracts stop calling a unit price the total.** KPI #2 on landed cost per unit, stored exchange rates · the Transaction Room · a supplier signs in the portal (`contracts.supplier_signature`, OFF) · milestones and proofs · inspection and conformity issues · transport and customs · the buyer confirms reception · staff close and the supplier's history feeds KPI #1 · contract template version 2 (« Prix unitaire convenu », no total printed), the stale-draft notice, « Prix unitaire » on the contract screens and for insurance and customs partners. **Also at this deploy, outside the repo:** `AI_CHAT` set to `true` in the VM's `.env` (owner) — D16 not settled. **Expected to be visible to today's users — not opened on prod:** the assistant on the request form and on a draft · « Commandes » enabled in the menu (prod holds no dossier) |
 | 49 | `dc0964b` | 0055–0062 | **Slices 2 and 3, and slice 4 up to V23 (Phase V · V18–V20, V03, V15–V17, V21–V23) plus the search-model fix.** Recorded in the handoff above, « Deploy #49 verification »; this row was added on 2026-11-19 so the table has no gap |
@@ -2329,8 +2349,9 @@ dated from August.
    16,000, and a pass cut off before naming anyone is a **failed** run
    (`IncompleteSearchError`), never an empty success. Direct calls measured
    cheaper and faster than the scripts on the same brief — `balanced`
-   $0.17–$0.19 and 78 s against $0.41–$0.47 and 132–155 s, with 13–15
-   suppliers against 9–12; `best` $0.32 against $0.43, same time, same count.
+   $0.16–$0.19 and 61–78 s against $0.41–$0.47 and 132–155 s, with 13–15
+   suppliers against 9–12. On `best` the two are level: $0.32 and $0.42
+   direct (two runs, 10 and 13 suppliers) against $0.43 from scripts.
 
 Both versions log the findings whenever extraction makes nobody of them.
 
@@ -2341,7 +2362,7 @@ Both versions log the findings whenever extraction makes nobody of them.
 - **Nothing alerts staff to a streak of empty runs.** A run that found nobody
   after billed searches looks like success on every screen; this one was
   found by a tester, after seventeen days.
-- The free and trial plans search on `balanced` at about $0.18 a search,
+- The free and trial plans search on `balanced` at about $0.17 a search,
   against ~$0.06 on `cheap` (August figure). A pricing question, not part of
   this fix.
 

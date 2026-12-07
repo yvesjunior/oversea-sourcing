@@ -39,13 +39,13 @@ export const RESEARCH_MODELS: Record<ResearchTier, ModelSpec> = {
     id: "claude-sonnet-5",
     searchTool: "web_search_20260209",
     price: { input: 2, output: 10 },
-    note: "Measured 2026-12-07, direct calls, 3 searches, one brief, three runs: $0.17-$0.19, 78 s, 13-15 suppliers. From scripts (dynamic filtering) the same brief cost $0.41-$0.47 and 132-155 s for 9-12.",
+    note: "Measured 2026-12-07, direct calls, 3 searches, one brief, four runs: $0.16-$0.19, 61-78 s, 13-15 suppliers. From scripts (dynamic filtering) the same brief cost $0.41-$0.47 and 132-155 s for 9-12.",
   },
   best: {
     id: "claude-opus-5",
     searchTool: "web_search_20260209",
     price: { input: 5, output: 25 },
-    note: "Measured 2026-12-07, direct calls, 3 searches, one brief, one run: $0.32, 101 s, 13 suppliers. From scripts: $0.43, 97 s, 13. Cleanest results of the three.",
+    note: "Measured 2026-12-07, direct calls, 3 searches, one brief, two runs: $0.32 and $0.42, 101-103 s, 13 and 10 suppliers. From scripts: $0.43, 97 s, 13. Cleanest results of the three.",
   },
 };
 

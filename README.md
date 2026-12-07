@@ -2393,16 +2393,17 @@ What `src/server/ai/research.ts` does now:
   days `715c of findings → 0 candidates` was the only trace, and the text is
   stored nowhere.
 
-Direct calls were chosen on measurement, not only on safety — same brief, same
+Measured before choosing — same brief, same
 day, 3 searches, the logs' own cost estimate:
 
 | Tier | From scripts | Direct calls |
 | --- | --- | --- |
-| `balanced` (sonnet-5) | $0.41 · 132 s · 9 suppliers; $0.47 · 155 s · 12; one pass cut off with nothing written | $0.17–$0.19 · 78 s · 13–15 suppliers (three runs) |
-| `best` (opus-5) | $0.43 · 97 s · 13 suppliers | $0.32 · 101 s · 13 suppliers |
+| `balanced` (sonnet-5) | $0.41 · 132 s · 9 suppliers; $0.47 · 155 s · 12; one pass cut off with nothing written | $0.16–$0.19 · 61–78 s · 13–15 suppliers (four runs) |
+| `best` (opus-5) | $0.43 · 97 s · 13 suppliers | $0.32 · 101 s · 13 suppliers; $0.42 · 103 s · 10 |
 
-The scripts re-read the whole context at each of their steps, which is where
-the tokens and the minutes go. One brief and a handful of runs: enough to
+On `balanced` the scripts cost more than twice as much and take twice as long:
+they re-read the whole context at each of their steps. On `best` the two are
+level, and direct calls are kept there for what they cannot lose. One brief and a handful of runs: enough to
 choose between the two, not a price list.
 
 **Not changed:** a request already sealed by a `succeeded` run that found
@@ -3492,8 +3493,8 @@ odd directory through.
 
 Measured again 2026-12-07 on one brief (request 3040, an aluminium cable
 tray), 3 searches, direct calls, the logs' own estimate: `balanced`
-**$0.17–$0.19** (78 s, 13–15 suppliers, three runs) · `best` **$0.32** (101 s,
-13 suppliers, one run). `cheap` was not re-measured. See "The search is called
+**$0.16–$0.19** (61–78 s, 13–15 suppliers, four runs) · `best` **$0.32 and
+$0.42** (101–103 s, 13 and 10 suppliers). `cheap` was not re-measured. See "The search is called
 directly, never from a script" for what the same brief cost from scripts.
 
 ### Database
