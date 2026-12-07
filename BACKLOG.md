@@ -2314,27 +2314,36 @@ never saw a single result. The API documents the behaviour in one sentence
 without one search on `balanced`** — the registry's figures for that tier
 dated from August.
 
-**The fix** (`src/server/ai/research.ts`, README "The search cap is a guard,
-not the budget"): the model is told its budget; the hard cap is twice the
-budget; a pass whose script died **and** that names nobody is searched again
-with direct calls; and the worker logs the findings whenever they name nobody.
+**The fix, in two deploys the same day** (`src/server/ai/research.ts`, README
+"The search is called directly, never from a script"):
 
-**Checked against the real API, same brief, 2026-12-07:** `balanced` 9 and 12
-suppliers (two runs), `best` 13 (one run); the direct-call form accepted by
-both models. In all three runs a script died of an ordinary Python error and
-the model recovered — which is why a dead script alone triggers nothing.
-**Not exercised against the real API:** the direct-call retry as a whole (it
-needs a pass that loses everything, and the fix stops that from happening on
-this brief); it is covered by unit tests on the control flow only.
+1. **Deploy #52 (`833dcd4`)** kept the scripts: the model was told its budget,
+   the cap was doubled, and a pass whose script died and that named nobody was
+   searched again with direct calls. Checked against the real API on 3040's
+   brief: `balanced` 9 and 12 suppliers, `best` 13. Then one search run inside
+   prod's research worker: **the first pass was cut off at `max_tokens` with
+   nothing written** (three billed searches, $0.29), and only the direct-call
+   retry produced the answer — 15 suppliers.
+2. **Deploy #53** therefore drops the scripts altogether: direct calls on every
+   tier (`allowed_callers: ["direct"]`), the output limit from 8,000 to
+   16,000, and a pass cut off before naming anyone is a **failed** run
+   (`IncompleteSearchError`), never an empty success. Direct calls measured
+   cheaper and faster than the scripts on the same brief — `balanced`
+   $0.17–$0.19 and 78 s against $0.41–$0.47 and 132–155 s, with 13–15
+   suppliers against 9–12; `best` $0.32 against $0.43, same time, same count.
 
-**What it costs now** — $0.41–$0.47 and 97–155 s per search on these tiers,
-against ~$0.06 on `cheap`. Whether the free and trial plans should stay on
-`balanced` is a pricing question for the owner, not part of this fix.
+Both versions log the findings whenever extraction makes nobody of them.
 
-**Still open:** requests 3036–3040 are sealed (a `succeeded` run is never
-re-run). And the wider lesson stands unaddressed: a run that found nobody
-after billed searches looks exactly like success to every screen — nothing
-alerts staff to a streak of empty runs.
+**Still open:**
+
+- Requests 3036–3040 are sealed (a `succeeded` run is never re-run) — the
+  owner's call, see START HERE.
+- **Nothing alerts staff to a streak of empty runs.** A run that found nobody
+  after billed searches looks like success on every screen; this one was
+  found by a tester, after seventeen days.
+- The free and trial plans search on `balanced` at about $0.18 a search,
+  against ~$0.06 on `cheap` (August figure). A pricing question, not part of
+  this fix.
 
 ### A research pass that never searched — ✅ FIXED 2026-09-07
 

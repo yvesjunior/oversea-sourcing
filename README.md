@@ -2357,43 +2357,53 @@ extraction model (`ANTHROPIC_EXTRACTION_MODEL`) for every plan: that is the
 `SUPPLIERS_RETURNED` from the environment for every workspace, while
 Paramètres shows the plan's number. Same class of gap, not fixed here.
 
-### The search cap is a guard, not the budget (fixed 2026-12-07)
+### The search is called directly, never from a script (fixed 2026-12-07)
 
-On `balanced` and `best` the model does not call the search tool once per
-query: with `web_search_20260209` it writes a **script** that runs the searches
-and filters the pages before anything reaches its context (dynamic filtering).
-The API's hard cap, `max_uses`, behaves differently there, and the
-documentation says so in one line: *"If Claude calls web search from code
-execution more times than allowed, the code execution run ends with an
-error."* The script is aborted, and its output with it — **including the
+On `balanced` and `best` the search tool is `web_search_20260209`, and by
+default the model does not call it once per query: it writes a **script** that
+runs the searches and filters the pages before anything reaches its context
+(dynamic filtering). The API's hard cap, `max_uses`, behaves differently
+there, and the documentation says so in one line: *"If Claude calls web search
+from code execution more times than allowed, the code execution run ends with
+an error."* The script is aborted, and its output with it — **including the
 results of the searches in it that had succeeded and been billed.**
 
-The cap used to sit on the budget (`RESEARCH_SEARCHES`, 3). The model's first
+The cap is the search budget (`RESEARCH_SEARCHES`, 3). The model's first
 script held four queries; the fourth killed it; the three good results were
-gone; every later attempt was refused (`max_uses_exceeded`); the model closed
-with an apology, and extraction correctly made zero suppliers of it. The run
-was recorded as `succeeded` with nobody found. **That is every search on the
-`balanced` tier in prod from 2026-11-20 to 2026-12-07** — requests 3036–3040,
-all from one tester — and it began with deploy #49, which moved the search from
+gone; every later attempt was refused; the model closed with an apology, and
+extraction correctly made zero suppliers of it. The run was recorded as
+`succeeded` with nobody found. **That is every search on the `balanced` tier
+in prod from 2026-11-20 to 2026-12-07** — requests 3036–3040, all from one
+tester — and it began with deploy #49, which moved the search from
 `ANTHROPIC_MODEL` (`cheap`, the basic tool, one call per search) to the plan's
 tier. The change shipped without one search on `balanced`.
 
-Three things now, all in `src/server/ai/research.ts`:
+What `src/server/ai/research.ts` does now:
 
-- **The model is told its budget** (`SCRIPTED_BUDGET`, appended to the system
-  prompt when it searches from scripts), and why a script must not exceed it.
-- **The cap is twice the budget** (`SCRIPTED_SEARCH_CAP`): a runaway guard, so
-  one query too many costs a cent instead of the pass.
-- **A pass whose script died and that names nobody is searched again with
-  direct calls** (`allowed_callers: ["direct"]`): one call per search, results
-  straight into context, where a refused search fails alone. A dead script by
-  itself triggers nothing — scripts die of ordinary Python errors in most
-  passes and the model recovers.
+- **Direct calls on every tier** — `allowed_callers: ["direct"]` on
+  `web_search_20260209`. One call per search, results straight into context,
+  and a search past the cap fails alone (`max_uses_exceeded`) while the
+  earlier results stay. This is how `cheap` has always searched.
+- **A pass cut off at `max_tokens` that names nobody throws**
+  (`IncompleteSearchError`) instead of returning an empty list: the run is
+  recorded `failed`, and the dossier offers "Relancer la recherche". The limit
+  itself went from 8,000 to 16,000.
+- **The findings are no longer invisible**: when extraction makes nobody of
+  them, the worker logs what they said (first 1,500 characters). For seventeen
+  days `715c of findings → 0 candidates` was the only trace, and the text is
+  stored nowhere.
 
-And the findings are no longer invisible: when extraction makes nobody of them,
-the worker logs what they said (first 1,500 characters). For seventeen days
-`715c of findings → 0 candidates` was the only trace, and the text was stored
-nowhere.
+Direct calls were chosen on measurement, not only on safety — same brief, same
+day, 3 searches, the logs' own cost estimate:
+
+| Tier | From scripts | Direct calls |
+| --- | --- | --- |
+| `balanced` (sonnet-5) | $0.41 · 132 s · 9 suppliers; $0.47 · 155 s · 12; one pass cut off with nothing written | $0.17–$0.19 · 78 s · 13–15 suppliers (three runs) |
+| `best` (opus-5) | $0.43 · 97 s · 13 suppliers | $0.32 · 101 s · 13 suppliers |
+
+The scripts re-read the whole context at each of their steps, which is where
+the tokens and the minutes go. One brief and a handful of runs: enough to
+choose between the two, not a price list.
 
 **Not changed:** a request already sealed by a `succeeded` run that found
 nobody stays sealed — "Relancer la recherche" is offered on a `failed` run
@@ -3480,12 +3490,11 @@ Measured 2026-08-16 on identical requests: `cheap` (haiku-4-5, 3 searches) ≈
 2.5× the output tokens. `cheap` finds roughly half as many companies and lets the
 odd directory through.
 
-Measured again 2026-12-07, one brief (request 3040, an aluminium cable tray),
-3 searches, the logs' own estimate: `balanced` **$0.41** and **$0.47** (132 s
-and 155 s, 9 and 12 suppliers) · `best` **$0.43** (97 s, 13 suppliers). Two to
-four times the August figures for the same tiers: the model now reads the
-filtered pages in several script steps, and each step re-reads the context.
-Three runs on one brief — an order of magnitude, not a price list.
+Measured again 2026-12-07 on one brief (request 3040, an aluminium cable
+tray), 3 searches, direct calls, the logs' own estimate: `balanced`
+**$0.17–$0.19** (78 s, 13–15 suppliers, three runs) · `best` **$0.32** (101 s,
+13 suppliers, one run). `cheap` was not re-measured. See "The search is called
+directly, never from a script" for what the same brief cost from scripts.
 
 ### Database
 

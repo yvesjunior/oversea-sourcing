@@ -13,12 +13,11 @@ export type ResearchTier = (typeof RESEARCH_TIERS)[number];
 
 export type ModelSpec = {
   id: string;
-  /** Dynamic filtering (`_20260209`) needs Opus 4.6+ / Sonnet 4.6+. Older and
-   *  smaller models take the basic tool, which returns unfiltered results —
-   *  more input tokens, and more directories/shops to weed out.
-   *  With dynamic filtering the model searches from a script, and `max_uses`
-   *  kills a script that exceeds it — src/server/ai/research.ts
-   *  (SCRIPTED_SEARCH_CAP) is why the cap is not the budget there. */
+  /** Which version of the search tool the model takes. `_20260209` needs
+   *  Opus 4.6+ / Sonnet 4.6+ and CAN run from scripts the model writes
+   *  (dynamic filtering) — we do not let it: src/server/ai/research.ts pins it
+   *  to direct calls, and says why. Called directly the two versions behave
+   *  alike: results go straight into the model's context. */
   searchTool: "web_search_20260209" | "web_search_20250305";
   /** USD per million tokens, for the cost estimate in the logs. */
   price: { input: number; output: number };
@@ -40,13 +39,13 @@ export const RESEARCH_MODELS: Record<ResearchTier, ModelSpec> = {
     id: "claude-sonnet-5",
     searchTool: "web_search_20260209",
     price: { input: 2, output: 10 },
-    note: "Measured 2026-12-07 at 3 searches, one brief, two runs: $0.41 and $0.47, 132 s and 155 s, 9 and 12 suppliers. (The earlier ~$0.21 at 6 searches predates the model filtering results in scripts.) No cheaper than opus and slower.",
+    note: "Measured 2026-12-07, direct calls, 3 searches, one brief, three runs: $0.17-$0.19, 78 s, 13-15 suppliers. From scripts (dynamic filtering) the same brief cost $0.41-$0.47 and 132-155 s for 9-12.",
   },
   best: {
     id: "claude-opus-5",
     searchTool: "web_search_20260209",
     price: { input: 5, output: 25 },
-    note: "Measured 2026-12-07 at 3 searches, one brief, one run: $0.43, 97 s, 13 suppliers. (Earlier: ~$0.20 at 6 searches, ~$0.11 at 3.) Cleanest results of the three.",
+    note: "Measured 2026-12-07, direct calls, 3 searches, one brief, one run: $0.32, 101 s, 13 suppliers. From scripts: $0.43, 97 s, 13. Cleanest results of the three.",
   },
 };
 

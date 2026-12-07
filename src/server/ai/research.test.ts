@@ -30,7 +30,12 @@ vi.mock("@/server/ai/client", () => ({
   },
 }));
 
-import { NoSearchesError, researchSuppliers, searchModelFor } from "@/server/ai/research";
+import {
+  IncompleteSearchError,
+  NoSearchesError,
+  researchSuppliers,
+  searchModelFor,
+} from "@/server/ai/research";
 import { RESEARCH_MODELS } from "@/server/ai/models";
 
 const CTX = {
@@ -192,83 +197,66 @@ describe("the search model comes from the workspace's plan", () => {
   });
 });
 
-// The search cap that ate the results (fixed 2026-12-07). With dynamic
-// filtering the model searches from a script, and a script that asks for one
-// search past `max_uses` is aborted with everything it had fetched. Prod
-// requests 3036-3040 each ran three billed searches, lost all three to a
-// four-query script, and were recorded as successful runs that found nobody.
-describe("a search script that died", () => {
-  type SearchCall = {
-    system: string;
-    tools: Array<{ type: string; max_uses: number; allowed_callers?: string[] }>;
-  };
-  const call = (n: number) => createMock.mock.calls[n]?.[0] as SearchCall;
+// The search cap that ate the results (fixed 2026-12-07). By default the
+// newer search tool is called from a script the model writes, and a script
+// that asks for one search past `max_uses` is aborted with everything it had
+// fetched. Prod requests 3036-3040 each ran three billed searches, lost all
+// three to a four-query script, and were recorded as successful runs that
+// found nobody.
+describe("the search is called directly, never from a script", () => {
+  type Tool = { type: string; max_uses: number; allowed_callers?: string[] };
+  const toolOf = (n: number) => (createMock.mock.calls[n]?.[0] as { tools: Tool[] }).tools[0]!;
 
-  /** What 3040 got back, reduced to its shape: the searches ran, the script
-   *  that issued them was killed, and the model apologised. */
-  const deadScriptPass = {
-    content: [
-      { type: "server_tool_use", name: "code_execution", input: { code: "…" } },
-      { type: "server_tool_use", name: "web_search", input: { query: "cable tray" } },
-      { type: "web_search_tool_result", content: [] },
-      {
-        type: "code_execution_tool_result",
-        content: {
-          type: "encrypted_code_execution_result",
-          encrypted_stdout: "",
-          stderr: "Server tool use limit exceeded during code execution.",
-          return_code: 1,
-          content: [],
-        },
-      },
-      { type: "text", text: "I've hit a hard limit on search tool usage for this turn." },
-    ],
-    stop_reason: "end_turn",
-    usage: USAGE,
-  };
-  const NOBODY = { parsed_output: { suppliers: [] } };
-  const BALANCED = { ...CTX, modelTier: "balanced" as const };
-
-  it("searches again with direct calls when the pass named nobody", async () => {
-    createMock.mockResolvedValueOnce(deadScriptPass).mockResolvedValueOnce(searchingPass("dome"));
-    parseMock.mockResolvedValueOnce(NOBODY).mockResolvedValueOnce(ONE_CANDIDATE);
-
-    const result = await researchSuppliers(BALANCED);
-
-    expect(createMock).toHaveBeenCalledTimes(2);
-    // The retry cannot lose results the same way: no script, one call per search.
-    expect(call(0).tools[0]?.allowed_callers).toBeUndefined();
-    expect(call(1).tools[0]?.allowed_callers).toEqual(["direct"]);
-    expect(result.candidates).toHaveLength(1);
-    // Both passes' queries are kept: they were both run and both billed.
-    expect(result.queries).toEqual(["cable tray", "dome"]);
-  });
-
-  it("keeps the pass when it named suppliers anyway", async () => {
-    // Scripts die of ordinary Python errors all the time and the model
-    // recovers; a dead script alone is not a failed search.
-    createMock.mockResolvedValue(deadScriptPass);
-    parseMock.mockResolvedValue(ONE_CANDIDATE);
-
-    const result = await researchSuppliers(BALANCED);
-
-    expect(createMock).toHaveBeenCalledTimes(1);
-    expect(result.candidates).toHaveLength(1);
-  });
-
-  it("states the budget to a model that searches from scripts, and caps above it", async () => {
+  it("says so on the tool version that would otherwise run from scripts", async () => {
     createMock.mockResolvedValue(searchingPass("dome"));
     parseMock.mockResolvedValue(ONE_CANDIDATE);
 
-    await researchSuppliers(BALANCED);
+    await researchSuppliers({ ...CTX, modelTier: "balanced" });
+    await researchSuppliers({ ...CTX, modelTier: "best" });
     await researchSuppliers(CTX);
 
-    // Scripted: the model is told its budget, and the hard cap leaves room —
-    // sitting the cap ON the budget is what killed the scripts.
-    expect(call(0).system).toContain("SEARCH BUDGET");
-    const budget = call(1).tools[0]!.max_uses;
-    expect(call(0).tools[0]!.max_uses).toBeGreaterThan(budget);
-    // Direct (the basic tool): a refused search fails alone, nothing to warn about.
-    expect(call(1).system).not.toContain("SEARCH BUDGET");
+    expect(toolOf(0)).toMatchObject({ type: "web_search_20260209", allowed_callers: ["direct"] });
+    expect(toolOf(1)).toMatchObject({ type: "web_search_20260209", allowed_callers: ["direct"] });
+    // The basic tool has no other way to be called.
+    expect(toolOf(2).type).toBe("web_search_20250305");
+    // One budget, enforced the same way on every tier.
+    expect(toolOf(0).max_uses).toBe(toolOf(2).max_uses);
+  });
+});
+
+// Seen on prod the same day: stop=max_tokens, three billed searches, and not
+// one character of findings. "Nobody" would have sealed the request.
+describe("a pass cut off at max_tokens", () => {
+  const cutOff = (text?: string) => ({
+    content: [
+      { type: "server_tool_use", name: "web_search", input: { query: "cable tray" } },
+      { type: "web_search_tool_result", content: [] },
+      ...(text ? [{ type: "text", text }] : []),
+    ],
+    stop_reason: "max_tokens",
+    usage: USAGE,
+  });
+
+  it("is a named failure when it wrote nothing", async () => {
+    createMock.mockResolvedValue(cutOff());
+
+    await expect(researchSuppliers(CTX)).rejects.toThrow(IncompleteSearchError);
+    expect(parseMock).not.toHaveBeenCalled();
+  });
+
+  it("is a named failure when what it wrote names nobody", async () => {
+    createMock.mockResolvedValue(cutOff("Let me look at what the searches returned."));
+    parseMock.mockResolvedValue({ parsed_output: { suppliers: [] } });
+
+    await expect(researchSuppliers(CTX)).rejects.toThrow(IncompleteSearchError);
+  });
+
+  it("keeps the suppliers it had already named", async () => {
+    createMock.mockResolvedValue(cutOff("MegaDome Buildings — CA — megadomebuildings.com"));
+    parseMock.mockResolvedValue(ONE_CANDIDATE);
+
+    const result = await researchSuppliers(CTX);
+
+    expect(result.candidates).toHaveLength(1);
   });
 });
