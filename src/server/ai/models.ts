@@ -15,7 +15,10 @@ export type ModelSpec = {
   id: string;
   /** Dynamic filtering (`_20260209`) needs Opus 4.6+ / Sonnet 4.6+. Older and
    *  smaller models take the basic tool, which returns unfiltered results —
-   *  more input tokens, and more directories/shops to weed out. */
+   *  more input tokens, and more directories/shops to weed out.
+   *  With dynamic filtering the model searches from a script, and `max_uses`
+   *  kills a script that exceeds it — src/server/ai/research.ts
+   *  (SCRIPTED_SEARCH_CAP) is why the cap is not the budget there. */
   searchTool: "web_search_20260209" | "web_search_20250305";
   /** USD per million tokens, for the cost estimate in the logs. */
   price: { input: number; output: number };
@@ -37,13 +40,13 @@ export const RESEARCH_MODELS: Record<ResearchTier, ModelSpec> = {
     id: "claude-sonnet-5",
     searchTool: "web_search_20260209",
     price: { input: 2, output: 10 },
-    note: "~$0.21/request at 6 searches — no cheaper than opus in practice (2.5x the output tokens) and slower. Intro pricing ends 2026-08-31.",
+    note: "Measured 2026-12-07 at 3 searches, one brief, two runs: $0.41 and $0.47, 132 s and 155 s, 9 and 12 suppliers. (The earlier ~$0.21 at 6 searches predates the model filtering results in scripts.) No cheaper than opus and slower.",
   },
   best: {
     id: "claude-opus-5",
     searchTool: "web_search_20260209",
     price: { input: 5, output: 25 },
-    note: "~$0.20/request at 6 searches, ~$0.11 at 3. Cleanest results of the three; fastest of the three.",
+    note: "Measured 2026-12-07 at 3 searches, one brief, one run: $0.43, 97 s, 13 suppliers. (Earlier: ~$0.20 at 6 searches, ~$0.11 at 3.) Cleanest results of the three.",
   },
 };
 

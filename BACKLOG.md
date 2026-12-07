@@ -38,6 +38,13 @@ tracked to delivery** — with the PDF report available throughout.
 
 ### START HERE — handoff, 2026-09-14 (read this first)
 
+**2026-12-07 — every search on the `balanced` tier had returned nobody since
+2026-11-20; fixed — see "The search cap that ate the results" below.**
+A tester reported it ("0 fournisseur" on each request for two weeks). Requests
+3036–3040 are still sealed by their empty `succeeded` runs — **open, the
+owner's call**: mark those five runs `failed` so "Relancer la recherche"
+appears on them, or leave them and have the tester submit again.
+
 **Prod = `c02e3b3` (deploy #51, 2026-12-01) — the public home page is live.**
 `main` and prod are level, bar the commit that records this. The designer's prototype (`osi-new-design`, revision
 `c6edf9a`) is now the anonymous face of `/`, inside the app — no separate
@@ -2275,6 +2282,59 @@ designed behaviour, and worth stating plainly because it is not what
 actually receives. Raising the number is a plan setting, not a code
 change. Open question: whether the dossier should say "5 of 9 shown"
 rather than leaving the buyer to assume five is all there was.
+
+### The search cap that ate the results — ✅ FIXED 2026-12-07
+
+**Prod requests 3036–3040 (2026-11-20 → 2026-12-07, one tester) each reached
+`report_ready` with zero suppliers**, each on a research run recorded as
+`succeeded`. The tester reported it after two weeks. The last good search was
+3034 on 2026-11-15, three days before deploy #49.
+
+**What happened.** Deploy #49 (`d5d7c7e`, 2026-11-18) made the search follow
+the plan's `model_tier`. Prod's plans are `balanced` (free, internal, trial)
+and `best` (paid), so the search left `claude-haiku-4-5` with the basic search
+tool for `claude-sonnet-5` with `web_search_20260209`. That tool is not called
+once per query: the model writes a script that runs the searches and filters
+the pages. And `max_uses` — set to the budget, 3 — kills a script that asks
+for a fourth search, with everything the script had fetched. Reproduced in dev
+on request 3040's brief, first try:
+
+```
+script: 4 queries → searches 1-3 run and are billed → search 4 refused
+        → "Server tool use limit exceeded during code execution." return_code 1
+then:   5 direct searches refused (`max_uses_exceeded`), 3 more scripts killed
+text:   "I've hit a hard limit on search tool usage for this turn and cannot
+         retrieve any web results right now…"
+research/extract: 1160c of findings → 0 candidates
+```
+
+Nothing was wrong with the brief, the queries or the extraction. The model
+never saw a single result. The API documents the behaviour in one sentence
+(web search tool, "Max uses"); it was not read before #49, and **#49 shipped
+without one search on `balanced`** — the registry's figures for that tier
+dated from August.
+
+**The fix** (`src/server/ai/research.ts`, README "The search cap is a guard,
+not the budget"): the model is told its budget; the hard cap is twice the
+budget; a pass whose script died **and** that names nobody is searched again
+with direct calls; and the worker logs the findings whenever they name nobody.
+
+**Checked against the real API, same brief, 2026-12-07:** `balanced` 9 and 12
+suppliers (two runs), `best` 13 (one run); the direct-call form accepted by
+both models. In all three runs a script died of an ordinary Python error and
+the model recovered — which is why a dead script alone triggers nothing.
+**Not exercised against the real API:** the direct-call retry as a whole (it
+needs a pass that loses everything, and the fix stops that from happening on
+this brief); it is covered by unit tests on the control flow only.
+
+**What it costs now** — $0.41–$0.47 and 97–155 s per search on these tiers,
+against ~$0.06 on `cheap`. Whether the free and trial plans should stay on
+`balanced` is a pricing question for the owner, not part of this fix.
+
+**Still open:** requests 3036–3040 are sealed (a `succeeded` run is never
+re-run). And the wider lesson stands unaddressed: a run that found nobody
+after billed searches looks exactly like success to every screen — nothing
+alerts staff to a streak of empty runs.
 
 ### A research pass that never searched — ✅ FIXED 2026-09-07
 

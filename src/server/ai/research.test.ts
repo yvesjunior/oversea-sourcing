@@ -191,3 +191,84 @@ describe("the search model comes from the workspace's plan", () => {
     expect((parseMock.mock.calls[0]?.[0] as { model: string }).model).toBe("test-extraction-model");
   });
 });
+
+// The search cap that ate the results (fixed 2026-12-07). With dynamic
+// filtering the model searches from a script, and a script that asks for one
+// search past `max_uses` is aborted with everything it had fetched. Prod
+// requests 3036-3040 each ran three billed searches, lost all three to a
+// four-query script, and were recorded as successful runs that found nobody.
+describe("a search script that died", () => {
+  type SearchCall = {
+    system: string;
+    tools: Array<{ type: string; max_uses: number; allowed_callers?: string[] }>;
+  };
+  const call = (n: number) => createMock.mock.calls[n]?.[0] as SearchCall;
+
+  /** What 3040 got back, reduced to its shape: the searches ran, the script
+   *  that issued them was killed, and the model apologised. */
+  const deadScriptPass = {
+    content: [
+      { type: "server_tool_use", name: "code_execution", input: { code: "…" } },
+      { type: "server_tool_use", name: "web_search", input: { query: "cable tray" } },
+      { type: "web_search_tool_result", content: [] },
+      {
+        type: "code_execution_tool_result",
+        content: {
+          type: "encrypted_code_execution_result",
+          encrypted_stdout: "",
+          stderr: "Server tool use limit exceeded during code execution.",
+          return_code: 1,
+          content: [],
+        },
+      },
+      { type: "text", text: "I've hit a hard limit on search tool usage for this turn." },
+    ],
+    stop_reason: "end_turn",
+    usage: USAGE,
+  };
+  const NOBODY = { parsed_output: { suppliers: [] } };
+  const BALANCED = { ...CTX, modelTier: "balanced" as const };
+
+  it("searches again with direct calls when the pass named nobody", async () => {
+    createMock.mockResolvedValueOnce(deadScriptPass).mockResolvedValueOnce(searchingPass("dome"));
+    parseMock.mockResolvedValueOnce(NOBODY).mockResolvedValueOnce(ONE_CANDIDATE);
+
+    const result = await researchSuppliers(BALANCED);
+
+    expect(createMock).toHaveBeenCalledTimes(2);
+    // The retry cannot lose results the same way: no script, one call per search.
+    expect(call(0).tools[0]?.allowed_callers).toBeUndefined();
+    expect(call(1).tools[0]?.allowed_callers).toEqual(["direct"]);
+    expect(result.candidates).toHaveLength(1);
+    // Both passes' queries are kept: they were both run and both billed.
+    expect(result.queries).toEqual(["cable tray", "dome"]);
+  });
+
+  it("keeps the pass when it named suppliers anyway", async () => {
+    // Scripts die of ordinary Python errors all the time and the model
+    // recovers; a dead script alone is not a failed search.
+    createMock.mockResolvedValue(deadScriptPass);
+    parseMock.mockResolvedValue(ONE_CANDIDATE);
+
+    const result = await researchSuppliers(BALANCED);
+
+    expect(createMock).toHaveBeenCalledTimes(1);
+    expect(result.candidates).toHaveLength(1);
+  });
+
+  it("states the budget to a model that searches from scripts, and caps above it", async () => {
+    createMock.mockResolvedValue(searchingPass("dome"));
+    parseMock.mockResolvedValue(ONE_CANDIDATE);
+
+    await researchSuppliers(BALANCED);
+    await researchSuppliers(CTX);
+
+    // Scripted: the model is told its budget, and the hard cap leaves room —
+    // sitting the cap ON the budget is what killed the scripts.
+    expect(call(0).system).toContain("SEARCH BUDGET");
+    const budget = call(1).tools[0]!.max_uses;
+    expect(call(0).tools[0]!.max_uses).toBeGreaterThan(budget);
+    // Direct (the basic tool): a refused search fails alone, nothing to warn about.
+    expect(call(1).system).not.toContain("SEARCH BUDGET");
+  });
+});

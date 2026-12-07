@@ -2357,6 +2357,48 @@ extraction model (`ANTHROPIC_EXTRACTION_MODEL`) for every plan: that is the
 `SUPPLIERS_RETURNED` from the environment for every workspace, while
 Paramètres shows the plan's number. Same class of gap, not fixed here.
 
+### The search cap is a guard, not the budget (fixed 2026-12-07)
+
+On `balanced` and `best` the model does not call the search tool once per
+query: with `web_search_20260209` it writes a **script** that runs the searches
+and filters the pages before anything reaches its context (dynamic filtering).
+The API's hard cap, `max_uses`, behaves differently there, and the
+documentation says so in one line: *"If Claude calls web search from code
+execution more times than allowed, the code execution run ends with an
+error."* The script is aborted, and its output with it — **including the
+results of the searches in it that had succeeded and been billed.**
+
+The cap used to sit on the budget (`RESEARCH_SEARCHES`, 3). The model's first
+script held four queries; the fourth killed it; the three good results were
+gone; every later attempt was refused (`max_uses_exceeded`); the model closed
+with an apology, and extraction correctly made zero suppliers of it. The run
+was recorded as `succeeded` with nobody found. **That is every search on the
+`balanced` tier in prod from 2026-11-20 to 2026-12-07** — requests 3036–3040,
+all from one tester — and it began with deploy #49, which moved the search from
+`ANTHROPIC_MODEL` (`cheap`, the basic tool, one call per search) to the plan's
+tier. The change shipped without one search on `balanced`.
+
+Three things now, all in `src/server/ai/research.ts`:
+
+- **The model is told its budget** (`SCRIPTED_BUDGET`, appended to the system
+  prompt when it searches from scripts), and why a script must not exceed it.
+- **The cap is twice the budget** (`SCRIPTED_SEARCH_CAP`): a runaway guard, so
+  one query too many costs a cent instead of the pass.
+- **A pass whose script died and that names nobody is searched again with
+  direct calls** (`allowed_callers: ["direct"]`): one call per search, results
+  straight into context, where a refused search fails alone. A dead script by
+  itself triggers nothing — scripts die of ordinary Python errors in most
+  passes and the model recovers.
+
+And the findings are no longer invisible: when extraction makes nobody of them,
+the worker logs what they said (first 1,500 characters). For seventeen days
+`715c of findings → 0 candidates` was the only trace, and the text was stored
+nowhere.
+
+**Not changed:** a request already sealed by a `succeeded` run that found
+nobody stays sealed — "Relancer la recherche" is offered on a `failed` run
+only. Requests 3036–3040 are in that state.
+
 ### The cahier des charges and the KPI profile — two records per request (V19)
 
 Step 03 of the V6 parcours. Until 2026-11-18 "the specification" was whatever
@@ -3437,6 +3479,13 @@ Measured 2026-08-16 on identical requests: `cheap` (haiku-4-5, 3 searches) ≈
 **$0.21** — no cheaper than `best` despite a 60% lower rate, because it spent
 2.5× the output tokens. `cheap` finds roughly half as many companies and lets the
 odd directory through.
+
+Measured again 2026-12-07, one brief (request 3040, an aluminium cable tray),
+3 searches, the logs' own estimate: `balanced` **$0.41** and **$0.47** (132 s
+and 155 s, 9 and 12 suppliers) · `best` **$0.43** (97 s, 13 suppliers). Two to
+four times the August figures for the same tiers: the model now reads the
+filtered pages in several script steps, and each step re-reads the context.
+Three runs on one brief — an order of magnitude, not a price list.
 
 ### Database
 
