@@ -38,9 +38,29 @@ tracked to delivery** — with the PDF report available throughout.
 
 ### START HERE — handoff, 2026-09-14 (read this first)
 
-**Prod = `ad4fd6a` (deploy #53, 2026-12-07) — the supplier search works again
-on `balanced` and `best`.** `main` and prod are level, bar the commit that
-records this. Every search on the `balanced` tier had returned nobody since
+**Prod = `289f679` (deploy #54, 2026-12-07) — an accepted offer closes the
+Top-N to soliciting.** `main` and prod are level, bar the commit that records
+this. A request with an accepted offer could still be solicited from its
+Top-N; found by walking the soumission flow end to end on a copy of prod, the
+same day. The walk, the fix and what it left open are in "The soumission flow,
+walked end to end" below. One code change, no migration.
+
+**Deploy #54 verification** — backup first (`osi-20261207-180240.sql.gz`, 31 M,
+`gzip -t` passed; uploads archive 85 B, not opened). Nothing in progress on
+prod at that moment: 23 requests, all `report_ready`, and no pg-boss job
+`created`, `active` or `retry`. Build gate: 1060 tests on the same tree before
+the commit; `verify-build.sh` run by the script (182 SSR chunks, no cycle, boot
+check HTTP 200). Read on the VM afterwards: `git log` at `289f679`; `web`,
+`worker`, `worker-research` recreated and up with 0 restarts, `database` and
+`redis` left running; https://osi-solutions.com/ and `/login` answer 200; the
+running bundle holds the new rule (`requestQuotes.some(` in
+`.output/server/_ssr/quote-fns-*.mjs`); 23 requests, 3 quotes (all
+`requested`), 0 deal. **The fix itself was not exercised on prod:** no request
+there has an accepted offer, and this session cannot sign in on prod. It was
+exercised in the browser on a copy of prod before the commit.
+
+**Before it: `ad4fd6a` (deploy #53, 2026-12-07) — the supplier search works
+again on `balanced` and `best`.** Every search on the `balanced` tier had returned nobody since
 2026-11-20 (a tester reported it: "0 fournisseur" on each request for two
 weeks) — cause and fix in "The search cap that ate the results" below.
 **Requests 3036–3040 were relaunched the same day, on the owner's instruction**
@@ -54,12 +74,6 @@ and $0.16–$0.19 each, $0.85 in all; five `report_ready` notifications went to
 the requester, as on any relaunch. This is also the end-to-end check the two
 deploys lacked: dossier state → research worker → pipeline → matches, on prod.
 The script was removed from the container afterwards; it is not in the repo.
-
-**NOT DEPLOYED — one fix waits for the next deploy (2026-12-07):** a request
-with an accepted offer could still be solicited from its Top-N. Found by
-walking the soumission flow end to end on a copy of prod, the same day; the
-walk, the fix and what it left open are in "The soumission flow, walked end to
-end" below. No migration.
 
 **Deploys #52 and #53 verification** — a backup before each
 (`osi-20261207-140245.sql.gz` and `osi-20261207-141529.sql.gz`, 31 M each,
@@ -542,6 +556,7 @@ deploy failed mid-session and prod was rolled back; see #24.
 | 23 | `5b90649` | — | **the platform workspace can no longer be deleted** — the org-plugin's own `POST /organization/delete` bypassed `destroyWorkspace`; guard moved into a `beforeDeleteOrganization` hook |
 | 24 | `95b825a` | — | **filters on all four ops lists** (multi-account + week/month/year/custom period) · **the global supplier directory is staff-only** · the DB cleared for fresh testing. *First attempt (`77d37b0`) took prod down — see the chunk-cycle note* |
 | 25 | `b7481d6` | — | **"linked supplier" widened to four traces** (matched · quoted · dealt · contract party) · **a session opens in your PERSONAL workspace** when you have one · the discovery store cleared for a cold research test |
+| 54 | `289f679` | — | **An accepted offer closes the Top-N to soliciting.** `requestQuotesFn` read only the quotes of the suppliers being asked, so a request already decided still took a new `requested` quote and alerted staff; the rule (`planSolicitation`) now reads every quote of the request, and the request page shows ranks and the refusal sentence once a dossier exists. Found on a copy of prod; not exercised on prod itself (no accepted offer there) |
 | 53 | `ad4fd6a` | — | **The search is called directly on every tier.** `allowed_callers: ["direct"]` on `web_search_20260209`, the search's `max_tokens` 8,000 → 16,000, a pass cut off before naming anyone is a failed run (`IncompleteSearchError`); #52's budget prompt, doubled cap and retry removed. Run inside prod's research worker on request 3040's brief: `balanced` 14 suppliers in 61 s, `best` 10 in 103 s. |
 | 52 | `833dcd4` | — | **The search cap no longer kills the model's search script.** Every search on `balanced` had returned nobody since deploy #49 (requests 3036–3040): `max_uses` aborts a script that asks for one search too many, with the results it had fetched. Budget stated to the model, cap doubled, direct-call retry, findings logged when they name nobody. Superseded the same day by #53, after a pass was cut off at `max_tokens` on prod. |
 | 51 | `c02e3b3` | — | **The public home page.** The designer's prototype is the anonymous face of `/`, inside the app: `PublicHome.tsx`, `src/landing.css`, `public/landing/` (3.3 MB), `landing.*` keys in both locales. Home page only (the `reseau-osi` variant set aside), no link that leaves OSI, no pause button on the globe film (owner, 2026-12-01). The anonymous request form and the zero-value stat tiles leave `/`; the form is at `/demandes`, behind an account. Signed-in users keep the dashboard. Open, the owner's to confirm: usage rights for the photographs and the film; the three statements about government programmes, now without a source link. |
