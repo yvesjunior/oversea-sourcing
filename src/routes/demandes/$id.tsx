@@ -226,6 +226,13 @@ function DemandeDetail() {
   // solicited without this selection: no automatic outreach, ever.
   const [picked, setPicked] = useState<string[]>([]);
   const [asking, setAsking] = useState(false);
+  // An accepted offer settles the request: the dossier is open on one
+  // supplier and nobody else can be retained (no splitting). The Top stays on
+  // screen as the record of who was compared, without the means to solicit —
+  // until 2026-12-07 the checkboxes stayed, and a tick sent staff after a
+  // supplier for a request already decided. `requestQuotesFn` refuses too.
+  const decided = dossier.deal !== null;
+  const canSolicit = demande.canEdit && !demande.quotesPlanRequired && !decided;
   // What the last ask actually did. "0 approached" with no reason is what made
   // a re-ask look broken: the supplier was already being solicited, or had
   // already answered, and nothing on screen said so.
@@ -787,7 +794,12 @@ function DemandeDetail() {
                   </Link>
                 </div>
               )}
-              {demande.canEdit && !demande.quotesPlanRequired && (
+              {demande.canEdit && !demande.quotesPlanRequired && decided && (
+                <p className="mt-4 rounded-lg border border-border bg-secondary/40 px-4 py-3 text-xs text-muted-foreground">
+                  {t("soumissions.askRefusal_already_decided")}
+                </p>
+              )}
+              {canSolicit && (
                 <div className="mt-4 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-4 rounded-lg border border-border bg-secondary/40 px-4 py-3">
                   <p className="min-w-0 text-xs text-muted-foreground">
                     {askOutcome ?? t("soumissions.askHint")}
@@ -818,7 +830,7 @@ function DemandeDetail() {
                           : "bg-secondary text-muted-foreground",
                       )}
                     >
-                      {demande.canEdit && !demande.quotesPlanRequired ? (
+                      {canSolicit ? (
                         <input
                           type="checkbox"
                           aria-label={m.supplier.name}

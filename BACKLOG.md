@@ -55,6 +55,12 @@ the requester, as on any relaunch. This is also the end-to-end check the two
 deploys lacked: dossier state → research worker → pipeline → matches, on prod.
 The script was removed from the container afterwards; it is not in the repo.
 
+**NOT DEPLOYED — one fix waits for the next deploy (2026-12-07):** a request
+with an accepted offer could still be solicited from its Top-N. Found by
+walking the soumission flow end to end on a copy of prod, the same day; the
+walk, the fix and what it left open are in "The soumission flow, walked end to
+end" below. No migration.
+
 **Deploys #52 and #53 verification** — a backup before each
 (`osi-20261207-140245.sql.gz` and `osi-20261207-141529.sql.gz`, 31 M each,
 `gzip -t` passed; uploads archives 85 B, not opened), and no research run
@@ -2311,6 +2317,65 @@ actually receives. Raising the number is a plan setting, not a code
 change. Open question: whether the dossier should say "5 of 9 shown"
 rather than leaving the buyer to assume five is all there was.
 
+### The soumission flow, walked end to end — one hole closed (2026-12-07)
+
+The owner asked whether the steps after the Top-N would work for the tester
+whose searches had just been repaired. They had never been run on prod: its
+three quotes (requests 3020, 3021, 3025, asked 2026-09-12 to 2026-10-11) are
+all still `requested`, none marked sent, none answered. So nobody has recorded,
+compared or accepted an offer there.
+
+**The walk** — on a throwaway local database restored from a prod dump taken
+at 16:11 (`backups/osi-20261207-161127.sql.gz`), the deployed code, mail
+silent, two test accounts (a buyer added to the tester's workspace, a
+`manager` in the internal one), in the browser. Request 3040, report flow:
+
+| Step | Result |
+| --- | --- |
+| Buyer ticks 3 of the Top 5, « Demander une soumission » | 3 `requested` quotes, `quotes.requested` event, audit row, one alert per staff member |
+| Staff, standing in the internal workspace, open Soumissions | the three rows; the contact address where one exists, « Aucun contact » otherwise |
+| « Marquer comme envoyée » | `sent_at` stamped |
+| « Saisir l'offre » ×2 | `received`, `channel = staff`, validity one month; `quote_received` to the requester each time |
+| « Sans suite » (sans réponse) | `declined` / `no_response` |
+| Buyer accepts one offer | `accepted`; the other received offer `declined` / `lost`; matches `selected` / `rejected`; a `deal` opens and `/dossiers/<id>` renders |
+| Request 3039, workspace on `free` | the plan banner, no checkboxes |
+
+**The hole** — after the acceptance the request page still offered the
+checkboxes, and ticking a supplier never approached created a new `requested`
+quote and alerted staff. `requestQuotesFn` looked for an accepted quote only
+among the quotes of the suppliers being asked. **Fixed**: the rule is now the
+pure `planSolicitation` in `src/lib/deal-status.ts`, fed every quote of the
+request (7 tests, among them the exact case); the page hides the solicit bar
+and the checkboxes once the request has a dossier. Checked again on a fresh
+copy: a stale page that still shows the checkboxes gets « Une offre a déjà été
+acceptée pour cette demande. », no quote and no alert are written, and a
+reload shows ranks instead of checkboxes. 1060 tests pass.
+
+**Seen on the way, not changed — each is a decision, not a bug fix:**
+
+- **A supplier still `requested` when another offer is accepted stays
+  `requested`.** `acceptQuoteFn` closes out only the `received` siblings
+  (`lost`). Staff keep a « Saisir l'offre » row for a request that is settled,
+  and an offer keyed in there would show the buyer an « Accepter » button that
+  can only answer `already_accepted`. Closing them needs a decline reason:
+  `lost` would say they answered and lost, which they did not.
+- **The staff alert links to `/soumissions`, which is empty from a personal
+  workspace.** Staff powers apply only in the internal workspace
+  (`effectivePlatformRole`), so a staff member who follows the link from their
+  own workspace reads « Aucune soumission ».
+- **« Accepter cette offre » commits on one click** — no confirmation, and
+  `accepted` is terminal.
+- **A staff member who is also the buyer gets no alert for their own ask**
+  (`exceptUserId`), which is the case of the tester: a `manager` whose personal
+  workspace is on the `internal` plan.
+- Console only, dev only: the dashboard feed logs `MISSING KEY
+  contrats.event.*` for every row, because the fallback label is looked up
+  eagerly. The labels on screen are right.
+
+**Not exercised:** a real send through Resend (mail was logged, not sent),
+contracts and the dossier's later steps, the document upload on an offer, and
+the pack flow (off on prod).
+
 ### The search cap that ate the results — ✅ FIXED 2026-12-07
 
 **Prod requests 3036–3040 (2026-11-20 → 2026-12-07, one tester) each reached
@@ -2882,7 +2947,8 @@ that re-asking "updates rather than duplicating".
   nonsense. That round survives in the audit trail with its reason.
 - **A request with an accepted offer refuses the whole call**, rather than half
   of it: soliciting against a settled request invites a second acceptance the
-  partial unique index forbids anyway.
+  partial unique index forbids anyway. *(Only true of the accepted supplier
+  itself until 2026-12-07 — see "The soumission flow, walked end to end".)*
 - The result carries **created / reopened / skipped** and the dossier renders
   them ("1 relancé · 1 déjà en cours"). "Nothing happened" has three causes and
   the buyer is owed the right one.

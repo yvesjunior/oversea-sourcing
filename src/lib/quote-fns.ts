@@ -274,36 +274,27 @@ export const requestQuotesFn = createServerFn({ method: "POST" })
     });
     const nameById = new Map(suppliers.map((s) => [s.id, s.name]));
 
-    // What is already on this request for the suppliers being asked. One
-    // row per (request, supplier) — quote_request_supplier_uq — so a second
-    // ask REOPENS the existing row rather than adding another.
-    const existing = await db.query.quote.findMany({
-      where: and(
-        eq(schema.quote.requestId, data.requestId),
-        inArray(
-          schema.quote.supplierId,
-          matches.map((m) => m.supplierId),
-        ),
-      ),
+    // EVERY quote this request holds — not only those of the suppliers being
+    // asked. One row per (request, supplier) — quote_request_supplier_uq — so
+    // a second ask REOPENS the existing row rather than adding another.
+    const requestQuotes = await db.query.quote.findMany({
+      where: eq(schema.quote.requestId, data.requestId),
     });
-    const bySupplier = new Map(existing.map((q) => [q.supplierId, q]));
-    // A request with an accepted offer is settled. Soliciting more suppliers
-    // against it would invite a second acceptance the partial unique index
-    // forbids anyway, so refuse the whole call rather than half of it.
-    if (existing.some((q) => q.status === "accepted")) {
-      return { ok: false, reason: "already_decided" };
-    }
+    const { planSolicitation } = await import("@/lib/deal-status");
+    const solicitation = planSolicitation({
+      requestQuotes,
+      askedSupplierIds: matches.map((m) => m.supplierId),
+    });
+    // A request with an accepted offer is settled, whoever is being asked.
+    // Soliciting more suppliers against it would invite a second acceptance
+    // the partial unique index forbids anyway, so refuse the whole call
+    // rather than half of it. See `planSolicitation` for why the check reads
+    // the whole request.
+    if (solicitation.decided) return { ok: false, reason: "already_decided" };
 
-    const fresh = matches.filter((m) => !bySupplier.has(m.supplierId));
-    // Reopenable: declined, expired, or RECEIVED but past its validity (owner
-    // 2026-09-14) — an offer that ran out is not an answer we still hold.
-    // Still requested, or received and still valid: skipped, and COUNTED,
-    // because "nothing happened" needs a reason on screen.
-    const now = new Date();
-    const reopenable = existing.filter(
-      (q) => q.status === "declined" || q.status === "expired" || isQuoteExpired(q, now),
-    );
-    const skipped = existing.length - reopenable.length;
+    const freshIds = new Set(solicitation.fresh);
+    const fresh = matches.filter((m) => freshIds.has(m.supplierId));
+    const { reopenable, skipped } = solicitation;
 
     const inserted =
       fresh.length === 0

@@ -149,6 +149,47 @@ export function effectiveQuoteStatus(
   return isQuoteExpired(quote, now) ? "expired" : quote.status;
 }
 
+/**
+ * What one ask does, given EVERY quote the request already holds.
+ *
+ * Every quote, not only those of the suppliers being asked — that is the
+ * whole point of this function. An accepted offer settles the REQUEST (no
+ * splitting: one accepted offer, one dossier), so it shuts the door on every
+ * supplier of the Top, including one never approached. Until 2026-12-07 the
+ * check read only the quotes of the suppliers ticked: asking the accepted
+ * supplier again was refused, asking any OTHER one went through — a new
+ * solicitation on a request whose dossier was already open, and staff told to
+ * write to a supplier nobody could then retain.
+ *
+ * Otherwise, per supplier asked:
+ *  • no quote yet → `fresh`, a new row;
+ *  • declined, expired, or received but past its validity → `reopenable`;
+ *  • still requested, or received and still valid → skipped, and COUNTED,
+ *    because "nothing happened" needs a reason on screen.
+ */
+export function planSolicitation<
+  Q extends { supplierId: string | null; status: QuoteStatus; validUntil: Date | null },
+>(input: {
+  requestQuotes: readonly Q[];
+  askedSupplierIds: readonly string[];
+  now?: Date;
+}): { decided: true } | { decided: false; fresh: string[]; reopenable: Q[]; skipped: number } {
+  if (input.requestQuotes.some((quote) => quote.status === "accepted")) return { decided: true };
+
+  const now = input.now ?? new Date();
+  const asked = [...new Set(input.askedSupplierIds)];
+  const bySupplier = new Map<string, Q>();
+  for (const quote of input.requestQuotes) {
+    if (quote.supplierId) bySupplier.set(quote.supplierId, quote);
+  }
+  const fresh = asked.filter((supplierId) => !bySupplier.has(supplierId));
+  const existing = asked.flatMap((supplierId) => bySupplier.get(supplierId) ?? []);
+  const reopenable = existing.filter(
+    (quote) => quote.status === "declined" || isQuoteExpired(quote, now),
+  );
+  return { decided: false, fresh, reopenable, skipped: existing.length - reopenable.length };
+}
+
 // ── Dossier de transaction ──────────────────────────────────────────────────
 // The parcours validated 2026-08-29, steps 10 → 15. Closure is deliberately
 // TWO acts by two actors: the buyer reviews (delivered → reviewed), then

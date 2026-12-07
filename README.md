@@ -2727,6 +2727,18 @@ buyer wanting two suppliers makes two requests. Enforced by the partial unique
 index `quote_one_accepted_per_request_uq`, not by an application check — two
 acceptances arriving together would both pass the latter.
 
+**An accepted offer also closes the Top-N to further soliciting** (fixed
+2026-12-07). `requestQuotesFn` reads EVERY quote the request holds, through
+`planSolicitation` (`src/lib/deal-status.ts`), and refuses the whole call with
+`already_decided` once one is accepted; the request page then shows the Top-N
+with ranks instead of checkboxes, and the sentence « Une offre a déjà été
+acceptée pour cette demande. ». Until that date the check read only the quotes
+of the suppliers being ticked: re-asking the accepted supplier was refused,
+ticking any OTHER supplier of the Top went through — a new `requested` quote on
+a request whose dossier was open, and a staff alert to write to a supplier
+nobody could retain. The unique index above still stopped a second acceptance,
+so no data was wrong; the work it asked of staff was.
+
 Two repairs since (2026-09-12): a recorded price can be **corrected** while the
 quote is still `received` (a correction is not a transition —
 `offerEntryMode`), and a supplier who declined or never answered can be

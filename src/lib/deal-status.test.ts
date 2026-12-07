@@ -14,6 +14,7 @@ import {
   isQuoteExpired,
   effectiveQuoteStatus,
   checkAnsweredAt,
+  planSolicitation,
   QUOTE_TRANSITIONS,
 } from "@/lib/deal-status";
 
@@ -120,6 +121,83 @@ describe("quote validity — one month by default, expiry derived at read time",
     expect(canTransitionQuote("received", "expired")).toBe(true);
     expect(canTransitionQuote("expired", "requested")).toBe(true);
     expect(offerEntryMode("expired")).toBeNull();
+  });
+});
+
+describe("planSolicitation — what one ask does to a request's quotes", () => {
+  const now = new Date("2026-12-07T12:00:00Z");
+  const quote = (
+    supplierId: string,
+    status: "requested" | "received" | "accepted" | "declined" | "expired",
+    validUntil: Date | null = null,
+  ) => ({ supplierId, status, validUntil });
+
+  it("asks a supplier the request has never approached", () => {
+    const plan = planSolicitation({ requestQuotes: [], askedSupplierIds: ["a", "b"], now });
+    expect(plan).toEqual({ decided: false, fresh: ["a", "b"], reopenable: [], skipped: 0 });
+  });
+
+  // The defect of 2026-12-07: the accepted offer was on supplier A, the buyer
+  // ticked supplier D — never approached — and the ask went through.
+  it("refuses a supplier never approached once ANOTHER supplier's offer is accepted", () => {
+    const plan = planSolicitation({
+      requestQuotes: [quote("a", "accepted"), quote("b", "declined"), quote("c", "declined")],
+      askedSupplierIds: ["d"],
+      now,
+    });
+    expect(plan).toEqual({ decided: true });
+  });
+
+  it("refuses to re-ask a declined supplier once another offer is accepted", () => {
+    const plan = planSolicitation({
+      requestQuotes: [quote("a", "accepted"), quote("b", "declined")],
+      askedSupplierIds: ["b"],
+      now,
+    });
+    expect(plan).toEqual({ decided: true });
+  });
+
+  it("reopens a declined, an expired and an out-of-validity offer", () => {
+    const stale = quote("c", "received", new Date("2026-12-01T00:00:00Z"));
+    const declined = quote("a", "declined");
+    const expired = quote("b", "expired");
+    const plan = planSolicitation({
+      requestQuotes: [declined, expired, stale],
+      askedSupplierIds: ["a", "b", "c"],
+      now,
+    });
+    expect(plan).toEqual({
+      decided: false,
+      fresh: [],
+      reopenable: [declined, expired, stale],
+      skipped: 0,
+    });
+  });
+
+  it("skips, and counts, a supplier still being asked or whose offer still stands", () => {
+    const plan = planSolicitation({
+      requestQuotes: [
+        quote("a", "requested"),
+        quote("b", "received", new Date("2027-01-07T00:00:00Z")),
+      ],
+      askedSupplierIds: ["a", "b", "c"],
+      now,
+    });
+    expect(plan).toEqual({ decided: false, fresh: ["c"], reopenable: [], skipped: 2 });
+  });
+
+  it("leaves alone the quotes of suppliers that were not asked", () => {
+    const plan = planSolicitation({
+      requestQuotes: [quote("a", "declined"), quote("b", "requested")],
+      askedSupplierIds: ["c"],
+      now,
+    });
+    expect(plan).toEqual({ decided: false, fresh: ["c"], reopenable: [], skipped: 0 });
+  });
+
+  it("counts a supplier ticked twice once", () => {
+    const plan = planSolicitation({ requestQuotes: [], askedSupplierIds: ["a", "a"], now });
+    expect(plan).toEqual({ decided: false, fresh: ["a"], reopenable: [], skipped: 0 });
   });
 });
 
