@@ -59,6 +59,12 @@ running bundle holds the new rule (`requestQuotes.some(` in
 there has an accepted offer, and this session cannot sign in on prod. It was
 exercised in the browser on a copy of prod before the commit.
 
+**NOT DEPLOYED — a renaming waits for the next deploy (2026-12-07), and it
+carries migration 0068:** the account types are shown as **Basic** and **Pro**
+(were Individuel / Organisation), and the individual plan Pro becomes **Plus**
+(name, code `plus`, id `plan-plus`). Detail in "Account types shown as Basic
+and Pro" below. The next deploy is the first with a migration since #50.
+
 **Before it: `ad4fd6a` (deploy #53, 2026-12-07) — the supplier search works
 again on `balanced` and `best`.** Every search on the `balanced` tier had returned nobody since
 2026-11-20 (a tester reported it: "0 fournisseur" on each request for two
@@ -2331,6 +2337,43 @@ designed behaviour, and worth stating plainly because it is not what
 actually receives. Raising the number is a plan setting, not a code
 change. Open question: whether the dossier should say "5 of 9 shown"
 rather than leaving the buyer to assume five is all there was.
+
+### Account types shown as Basic and Pro; the plan Pro becomes Plus (2026-12-07)
+
+Owner, 2026-12-07: "Account type: Individual, Organisation become: Basic and
+Pro". Asked what to do with the existing plan named Pro, which belongs to
+individual accounts: rename it too. Asked which codes: "change the code to
+match".
+
+- **Labels** (both locales, same words in French and English): the signup
+  choice (`auth.accountTypes.*`), the two tabs of Abonnements
+  (`plans.tabIndividual`, `plans.tabOrganization`), the two tabs of Clients
+  and the subtitle above them (`clientsAdmin.*`).
+- **The plan**: migration **0068** renames the individual paid plan — name
+  `Pro` → `Plus`, code `pro` → `plus`, id `plan-pro` → `plan-plus` — and moves
+  its subscriptions in the same statement (`subscription.plan_id` has no ON
+  UPDATE CASCADE). Nothing in the code looked that plan up by code or id; the
+  two upgrade messages that name it (`settings.quotesNotIncluded`,
+  `soumissions.planRequired`) now say Plus, Basic and Pro.
+- **Unchanged**: the internal values `individual` / `organization`
+  (`user.account_type`, `plan.audience`), the word "organisation" where it
+  means the company (its name, the Organisation tab of Paramètres, the signup
+  hints), and the `org_trial` plan, still named « Essai Organisation ». The
+  dev quick sign-in buttons on `/login` still read "indiv." and "org".
+
+Verified: the migration run on a copy of prod's dump of the same day
+(`osi-20261207-180240`), with one subscription moved onto the plan first to
+exercise the foreign key — the plan row and the subscription both end on
+`plan-plus`, no orphan, and a second run changes nothing. On prod's data that
+plan had no subscription (9 on Free, 4 on Internal, 1 on Essai Organisation).
+In the browser on dev: signup shows Basic | Pro; Abonnements shows the tabs
+Basic · Pro · Interne; Clients shows « Comptes Basic (1) » and « Comptes Pro
+(1) ». 1060 tests, `tsc` clean. **Not seen on a screen: the plan card reading
+Plus** — the migration was not applied to the dev database, which will take it
+at its next `migrate`.
+
+Left as is, for the owner: a Pro account's trial plan is still called « Essai
+Organisation ».
 
 ### The soumission flow, walked end to end — one hole closed (2026-12-07)
 

@@ -642,7 +642,7 @@ Rules (all decided):
 Limits live in **`plan` rows, not in code or env** — changing what the Free tier
 gets is an `UPDATE` from `/interne/plans`, live on the next request, no deploy.
 
-| | Free | Pro | Business | Enterprise | Internal |
+| | Free | Plus | Business | Enterprise | Internal |
 |---|---|---|---|---|---|
 | Audience | individual | individual | organization | organization | internal |
 | Requests / day | **1** | 10 | 50 | 100 | **0 = unlimited** |
@@ -653,10 +653,20 @@ gets is an `UPDATE` from `/interne/plans`, live on the next request, no deploy.
 | Model tier | `cheap` | `best` | `best` | `best` | `cheap` |
 | **Soumissions** (ask suppliers for quotes) | ❌ requests only | ✅ | ✅ | ✅ | ✅ |
 
+**Names (2026-12-07).** The two customer account types are shown as **Basic**
+(`individual`) and **Pro** (`organization`) — on the signup form, on the tabs
+of Abonnements and on the tabs of Clients. The individual paid plan, called Pro
+until then, is **Plus**: name, code (`plus`) and id (`plan-plus`) renamed
+together by migration 0068, so that a Basic account never sits on a plan
+called Pro. The internal values (`user.account_type`, `plan.audience`) are
+unchanged, and "organisation" stays where it means the
+company itself. The `org_trial` plan is still named « Essai Organisation ».
+
 **Soumissions are a paid feature** (owner, 2026-09-14: *"to ask a quote, a
 buyer should have a paid subscription — Pro for an individual account,
 Business or Enterprise for an organisation; a free plan only allows
-requests"*). `plan.quotes_enabled` (migration 0044) says which plans include
+requests"* — that "Pro" plan is the one named Plus since 2026-12-07).
+`plan.quotes_enabled` (migration 0044) says which plans include
 them — `free` and `org_trial` do not, the paid and internal tiers do — and
 the owner moves that line from Abonnements like every other limit.
 `requestQuotesFn`, the one place a solicitation is created, refuses with
@@ -684,8 +694,8 @@ Seats (`max_members`) are stored per plan; invitations get refused at the cap
 when the invitation flow lands (B3).
 
 **Subscription management** (✅ built 2026-08-23): the platform owner's screen
-is **"Abonnements"** with one tab per audience — **Individuel** (Free, Pro) ·
-**Organisation** (Business, Enterprise) · **Interne** (staff), driven by
+is **"Abonnements"** with one tab per audience — **Basic** (Free, Plus) ·
+**Pro** (Business, Enterprise) · **Interne** (staff), driven by
 `plan.audience`. Every column above is editable live with the cost estimate
 and `updated_by` trail; audience-constrained *assignment* hardening comes with
 the workspace-type revisit.
@@ -979,8 +989,8 @@ Enterprise items added to **E12** on 2026-08-20.
 | Population | Identified by | Examples | Powers come from |
 |---|---|---|---|
 | **Platform staff** (OSI employees) | `user.platform_role` = `owner` · `manager` · `accountant` | ops running facilitation, finance | [`roles.ts`](src/lib/roles.ts) feature map — internal surfaces, all-tenant visibility |
-| **Customer — Individual** | regular `user` (+ personal workspace, 1 member) | a solo buyer on Free/Pro | their `member.role` in their own workspace |
-| **Customer — Enterprise** | regular `user`s sharing a company workspace | a purchasing team on Business/Enterprise | their `member.role` in the company workspace |
+| **Customer — Individual** (shown as Basic) | regular `user` (+ personal workspace, 1 member) | a solo buyer on Free/Plus | their `member.role` in their own workspace |
+| **Customer — Enterprise** (shown as Pro) | regular `user`s sharing a company workspace | a purchasing team on Business/Enterprise | their `member.role` in the company workspace |
 
 The two axes never mix: `platform_role` is granted only in the database and
 gives OSI-internal powers; `member.role` is granted by the workspace owner
@@ -990,14 +1000,14 @@ would simply have both — like `yves@overseaimportexports.com` today (platform
 
 #### Account types (customers)
 
-| | Individual | Enterprise |
+| | Individual (shown as **Basic**) | Enterprise (shown as **Pro**) |
 |---|---|---|
 | Workspace | Personal, created at signup | Company workspace, shared |
 | Members | Exactly 1 (the person) | Many; invited/created by the owner |
-| Who pays | The person (Free/Pro) | The company (Enterprise plan) |
+| Who pays | The person (Free/Plus) | The company (Enterprise plan) |
 | Quota unit | **Per user** (= per workspace, since 1 member) | **Pooled per workspace**, with optional per-member ceilings |
 | Managerial view | — | The owner sees all team requests + usage |
-| Plans | Free · Pro | Business · Enterprise |
+| Plans | Free · Plus | Business · Enterprise |
 
 An individual account is not a separate concept in the database — it is simply
 a workspace with one member. Nothing about today's signup flow changes.
@@ -1183,7 +1193,8 @@ themselves) as an interim: same tables, no email.
 - **Q2 — Multi-enterprise membership: allowed.** The schema supports it; the
   workspace switcher handles it.
 - **Q3 — ~~staff-assisted only~~ SUPERSEDED 2026-08-26: organisation
-  signup is self-serve.** The signup form forks (Individuel | Organisation);
+  signup is self-serve.** The signup form forks (Basic | Pro — labelled Individuel | Organisation
+  until 2026-12-07);
   an organisation signup creates an `enterprise` workspace named after the
   company on the **`org_trial`** plan (Free-like, 3 seats) and NO personal
   workspace (Q1 extended). Upgrades to Business/Enterprise stay

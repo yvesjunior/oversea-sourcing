@@ -54,7 +54,7 @@
     "seatsUsed": "{{used}} seat(s) used of {{max}}",
     "suppliersPerReport": "{{count}} suppliers per report",
     "quotesIncluded": "Quotes included — you can ask suppliers on your Top-N for offers.",
-    "quotesNotIncluded": "Quotes are not included in this plan — move to a paid plan (Pro, Business or Enterprise) to approach suppliers.",
+    "quotesNotIncluded": "Quotes are not included in this plan — move to a paid plan (Plus, Business or Enterprise) to approach suppliers.",
     "scopeUser": "Per-user quota",
     "scopeWorkspace": "Pooled workspace quota",
     "upgradeCta": "Contact us to change plan",
@@ -336,8 +336,8 @@
     "forgotPassword": "Forgot password?",
     "accountType": "Account type",
     "accountTypes": {
-      "individual": "Individual",
-      "organization": "Organisation"
+      "individual": "Basic",
+      "organization": "Pro"
     },
     "accountTypeHints": {
       "individual": "A personal workspace — you source for yourself.",
@@ -936,8 +936,8 @@
   "plans": {
     "title": "Subscriptions",
     "subtitle": "Limits are editable here — changes apply immediately, no redeploy.",
-    "tabIndividual": "Individual",
-    "tabOrganization": "Organization",
+    "tabIndividual": "Basic",
+    "tabOrganization": "Pro",
     "tabInternal": "Internal",
     "requestsPerDay": "Requests / day",
     "maxRequestsTotal": "Total requests (0 = unlimited)",
@@ -1076,9 +1076,9 @@
   },
   "clientsAdmin": {
     "title": "Customer accounts",
-    "subtitle": "Every buyer account on the platform — individual and organisation workspaces.",
-    "tabIndividual": "Individual accounts ({{count}})",
-    "tabEnterprise": "Organisation accounts ({{count}})",
+    "subtitle": "Every buyer account on the platform — Basic accounts and Pro accounts.",
+    "tabIndividual": "Basic accounts ({{count}})",
+    "tabEnterprise": "Pro accounts ({{count}})",
     "account": "Account",
     "owner": "Owner",
     "plan": "Plan",
@@ -1283,7 +1283,7 @@
     "askSelected": "Request a quote",
     "askDone": "{{count}} supplier(s) approached",
     "askHint": "Tick the suppliers to approach. Nothing is sent without your say-so.",
-    "planRequired": "Your {{plan}} plan only allows requests. To approach suppliers, move to a paid plan — Pro for an individual account, Business or Enterprise for an organisation.",
+    "planRequired": "Your {{plan}} plan only allows requests. To approach suppliers, move to a paid plan — Plus for a Basic account, Business or Enterprise for a Pro account.",
     "planRequiredCta": "Change plan",
     "askRefusal_plan_required": "The {{plan}} plan does not include quotes — change plan to approach suppliers.",
     "askForbidden": "Your role in this workspace is read-only.",

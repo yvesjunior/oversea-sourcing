@@ -245,7 +245,7 @@ export const requestQuotesFn = createServerFn({ method: "POST" })
     const { flowOfRequest } = await import("@/server/request-flow");
     if ((await flowOfRequest(request.id)) === "pack") return { ok: false, reason: "forbidden" };
 
-    // Soumissions are a PAID feature (owner 2026-09-14): Pro for an
+    // Soumissions are a PAID feature (owner 2026-09-14): Plus for an
     // individual account, Business or Enterprise for an organisation; the
     // trial plans only allow requests. The plan row decides
     // (`plan.quotes_enabled`), so the owner moves the line from Abonnements.

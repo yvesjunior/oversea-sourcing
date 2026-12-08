@@ -29,7 +29,7 @@ export type EffectivePlan = {
   suppliersReturned: number;
   modelTier: ModelTier;
   /** May this workspace ask OSI to solicit quotes (owner 2026-09-14: paid
-   *  plans only — Pro, Business, Enterprise — and the internal plan). */
+   *  plans only — Plus, Business, Enterprise — and the internal plan). */
   quotesEnabled: boolean;
   /** False when the workspace has no subscription and we used env defaults. */
   fromSubscription: boolean;

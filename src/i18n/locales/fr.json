@@ -54,7 +54,7 @@
     "seatsUsed": "{{used}} siège(s) utilisé(s) sur {{max}}",
     "suppliersPerReport": "{{count}} fournisseurs par rapport",
     "quotesIncluded": "Soumissions incluses — vous pouvez demander des offres aux fournisseurs de vos Top-N.",
-    "quotesNotIncluded": "Soumissions non incluses dans ce forfait — passez à un forfait payant (Pro, Business ou Enterprise) pour solliciter des fournisseurs.",
+    "quotesNotIncluded": "Soumissions non incluses dans ce forfait — passez à un forfait payant (Plus, Business ou Enterprise) pour solliciter des fournisseurs.",
     "scopeUser": "Quota par utilisateur",
     "scopeWorkspace": "Quota mutualisé par espace",
     "upgradeCta": "Contactez-nous pour changer de forfait",
@@ -336,8 +336,8 @@
     "forgotPassword": "Mot de passe oublié ?",
     "accountType": "Type de compte",
     "accountTypes": {
-      "individual": "Individuel",
-      "organization": "Organisation"
+      "individual": "Basic",
+      "organization": "Pro"
     },
     "accountTypeHints": {
       "individual": "Un espace personnel — vous approvisionnez pour vous-même.",
@@ -936,8 +936,8 @@
   "plans": {
     "title": "Abonnements",
     "subtitle": "Les limites sont modifiables ici — la mise à jour est immédiate, sans redéploiement.",
-    "tabIndividual": "Individuel",
-    "tabOrganization": "Organisation",
+    "tabIndividual": "Basic",
+    "tabOrganization": "Pro",
     "tabInternal": "Interne",
     "requestsPerDay": "Demandes / jour",
     "maxRequestsTotal": "Demandes totales (0 = illimité)",
@@ -1076,9 +1076,9 @@
   },
   "clientsAdmin": {
     "title": "Comptes clients",
-    "subtitle": "Tous les comptes acheteurs de la plateforme — espaces individuels et organisations.",
-    "tabIndividual": "Comptes individuels ({{count}})",
-    "tabEnterprise": "Comptes organisation ({{count}})",
+    "subtitle": "Tous les comptes acheteurs de la plateforme — comptes Basic et comptes Pro.",
+    "tabIndividual": "Comptes Basic ({{count}})",
+    "tabEnterprise": "Comptes Pro ({{count}})",
     "account": "Compte",
     "owner": "Propriétaire",
     "plan": "Abonnement",
@@ -1283,7 +1283,7 @@
     "askSelected": "Demander une soumission",
     "askDone": "{{count}} fournisseur(s) sollicité(s)",
     "askHint": "Cochez les fournisseurs à solliciter. Rien n'est envoyé sans votre accord.",
-    "planRequired": "Votre forfait {{plan}} ne permet que les demandes. Pour solliciter des fournisseurs, passez à un forfait payant — Pro pour un compte individuel, Business ou Enterprise pour une organisation.",
+    "planRequired": "Votre forfait {{plan}} ne permet que les demandes. Pour solliciter des fournisseurs, passez à un forfait payant — Plus pour un compte Basic, Business ou Enterprise pour un compte Pro.",
     "planRequiredCta": "Changer de forfait",
     "askRefusal_plan_required": "Le forfait {{plan}} n’inclut pas les soumissions — changez de forfait pour solliciter des fournisseurs.",
     "askForbidden": "Votre rôle dans cet espace est en lecture seule.",

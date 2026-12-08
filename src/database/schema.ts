@@ -1274,7 +1274,7 @@ export const plan = pgTable(
   "plan",
   {
     id: text("id").primaryKey(),
-    /** Stable identifier used in code (`free`, `pro`, `business`, `internal`). */
+    /** Stable identifier used in code (`free`, `plus`, `business`, `internal`). */
     code: text("code").notNull(),
     name: text("name").notNull(),
     /** Requests per rolling 24h. **0 means unlimited** — so the internal plan
@@ -1285,7 +1285,7 @@ export const plan = pgTable(
      *  this many requests EVER, the only path is a paid plan. 0 = unlimited. */
     maxRequestsTotal: integer("max_requests_total").notNull().default(0),
     /** Seats: members a workspace on this plan may hold. Invitations are
-     *  refused at the cap (that's what makes Free/Pro solo BY PLAN, not by
+     *  refused at the cap (that's what makes Free/Plus solo BY PLAN, not by
      *  missing UI). 0 = unlimited/custom. */
     maxMembers: integer("max_members").notNull().default(0),
     /** Who the daily/lifetime counters bind to: `user` (individual plans —
@@ -1308,7 +1308,8 @@ export const plan = pgTable(
      * May a workspace on this plan ask OSI to solicit quotes? (owner,
      * 2026-09-14: "to ask a quote, a buyer should have a paid subscription —
      * Pro for an individual account, Business or Enterprise for an
-     * organisation; a free plan only allows requests".)
+     * organisation; a free plan only allows requests". That "Pro" plan is
+     * named Plus since 2026-12-07, migration 0068.)
      *
      * This is the answer to the ADR's open question 2 — the deal layer IS a
      * plan dimension. A plan row, like every other limit: the trial tiers
