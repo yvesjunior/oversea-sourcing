@@ -38,9 +38,32 @@ tracked to delivery** — with the PDF report available throughout.
 
 ### START HERE — handoff, 2026-09-14 (read this first)
 
-**Prod = `289f679` (deploy #54, 2026-12-07) — an accepted offer closes the
-Top-N to soliciting.** `main` and prod are level, bar the commit that records
-this. A request with an accepted offer could still be solicited from its
+**Prod = `da1d85f` (deploy #55, 2026-12-07) — account types read Basic and
+Pro, the individual plan Pro is now Plus.** `main` and prod are level, bar the
+commit that records this. Migration **0068** ran: the plan is `plan-plus` /
+`plus` / Plus. Detail in "Account types shown as Basic and Pro" below.
+
+**Deploy #55 verification** — backup first (`osi-20261207-200134.sql.gz`, 31 M,
+`gzip -t` passed; uploads archive 85 B, not opened). Nothing in progress on
+prod at that moment: 24 requests, all `report_ready`, no pg-boss job `created`,
+`active` or `retry`; the plan to rename held no subscription. Before the
+deploy, on a copy of prod's 18:02 dump with the migration applied by the real
+command (`npm run db:migrate`, twice — the second run does nothing): signup of
+both account types, the plan card on Abonnements, assigning Plus to a
+workspace from Clients, the buyer's Abonnement tab on Plus, and the upgrade
+message on a trial account. Build gate: 1060 tests; `verify-build.sh` run by
+the script (182 SSR chunks, no cycle, boot check HTTP 200). Read on the VM
+afterwards: `git log` at `da1d85f`; 69 migrations applied (68 before); the plan
+row reads `plan-plus` / `plus` / Plus, no subscription without a plan; `web`,
+`worker`, `worker-research` recreated and up with 0 restarts, `database` and
+`redis` left running; 24 requests, 13 users, 3 quotes, 0 deal, 14
+subscriptions — the same counts as before the deploy.
+https://osi-solutions.com/, `/login` and `/signup` answer 200, and the signup
+page served by prod shows « Type de compte » Basic | Pro. **Not seen on prod:
+the staff screens (Abonnements, Clients)** — this session cannot sign in there.
+
+**Before it: `289f679` (deploy #54, 2026-12-07) — an accepted offer closes the
+Top-N to soliciting.** A request with an accepted offer could still be solicited from its
 Top-N; found by walking the soumission flow end to end on a copy of prod, the
 same day. The walk, the fix and what it left open are in "The soumission flow,
 walked end to end" below. One code change, no migration.
@@ -58,12 +81,6 @@ running bundle holds the new rule (`requestQuotes.some(` in
 `requested`), 0 deal. **The fix itself was not exercised on prod:** no request
 there has an accepted offer, and this session cannot sign in on prod. It was
 exercised in the browser on a copy of prod before the commit.
-
-**NOT DEPLOYED — a renaming waits for the next deploy (2026-12-07), and it
-carries migration 0068:** the account types are shown as **Basic** and **Pro**
-(were Individuel / Organisation), and the individual plan Pro becomes **Plus**
-(name, code `plus`, id `plan-plus`). Detail in "Account types shown as Basic
-and Pro" below. The next deploy is the first with a migration since #50.
 
 **Before it: `ad4fd6a` (deploy #53, 2026-12-07) — the supplier search works
 again on `balanced` and `best`.** Every search on the `balanced` tier had returned nobody since
@@ -562,6 +579,7 @@ deploy failed mid-session and prod was rolled back; see #24.
 | 23 | `5b90649` | — | **the platform workspace can no longer be deleted** — the org-plugin's own `POST /organization/delete` bypassed `destroyWorkspace`; guard moved into a `beforeDeleteOrganization` hook |
 | 24 | `95b825a` | — | **filters on all four ops lists** (multi-account + week/month/year/custom period) · **the global supplier directory is staff-only** · the DB cleared for fresh testing. *First attempt (`77d37b0`) took prod down — see the chunk-cycle note* |
 | 25 | `b7481d6` | — | **"linked supplier" widened to four traces** (matched · quoted · dealt · contract party) · **a session opens in your PERSONAL workspace** when you have one · the discovery store cleared for a cold research test |
+| 55 | `da1d85f` | 0068 | **Account types read Basic and Pro; the individual plan Pro is now Plus.** Labels on signup, Abonnements and Clients in both locales; migration 0068 renames the plan's name, code (`plus`) and id (`plan-plus`) and moves its subscriptions in one statement. Run first on a copy of prod with the real migrate command; on prod, 69 migrations applied, no subscription without a plan, the public signup page shows Basic \| Pro. Staff screens not seen on prod |
 | 54 | `289f679` | — | **An accepted offer closes the Top-N to soliciting.** `requestQuotesFn` read only the quotes of the suppliers being asked, so a request already decided still took a new `requested` quote and alerted staff; the rule (`planSolicitation`) now reads every quote of the request, and the request page shows ranks and the refusal sentence once a dossier exists. Found on a copy of prod; not exercised on prod itself (no accepted offer there) |
 | 53 | `ad4fd6a` | — | **The search is called directly on every tier.** `allowed_callers: ["direct"]` on `web_search_20260209`, the search's `max_tokens` 8,000 → 16,000, a pass cut off before naming anyone is a failed run (`IncompleteSearchError`); #52's budget prompt, doubled cap and retry removed. Run inside prod's research worker on request 3040's brief: `balanced` 14 suppliers in 61 s, `best` 10 in 103 s. |
 | 52 | `833dcd4` | — | **The search cap no longer kills the model's search script.** Every search on `balanced` had returned nobody since deploy #49 (requests 3036–3040): `max_uses` aborts a script that asks for one search too many, with the results it had fetched. Budget stated to the model, cap doubled, direct-call retry, findings logged when they name nobody. Superseded the same day by #53, after a pass was cut off at `max_tokens` on prod. |
@@ -2368,9 +2386,9 @@ exercise the foreign key — the plan row and the subscription both end on
 plan had no subscription (9 on Free, 4 on Internal, 1 on Essai Organisation).
 In the browser on dev: signup shows Basic | Pro; Abonnements shows the tabs
 Basic · Pro · Interne; Clients shows « Comptes Basic (1) » and « Comptes Pro
-(1) ». 1060 tests, `tsc` clean. **Not seen on a screen: the plan card reading
-Plus** — the migration was not applied to the dev database, which will take it
-at its next `migrate`.
+(1) ». 1060 tests, `tsc` clean. The plan card reading Plus was then seen on a copy of prod with the migration
+applied (see deploy #55's verification). The dev database has not taken the
+migration; it will at its next `migrate`.
 
 Left as is, for the owner: a Pro account's trial plan is still called « Essai
 Organisation ».
