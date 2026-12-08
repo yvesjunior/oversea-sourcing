@@ -484,6 +484,13 @@
       "when": 1796690355383,
       "tag": "0068_rename_pro_plan_to_plus",
       "breakpoints": true
+    },
+    {
+      "idx": 69,
+      "version": "7",
+      "when": 1796692687562,
+      "tag": "0069_rename_org_trial_plan_to_essai_pro",
+      "breakpoints": true
     }
   ]
 }

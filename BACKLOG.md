@@ -62,6 +62,11 @@ https://osi-solutions.com/, `/login` and `/signup` answer 200, and the signup
 page served by prod shows « Type de compte » Basic | Pro. **Not seen on prod:
 the staff screens (Abonnements, Clients)** — this session cannot sign in there.
 
+**NOT DEPLOYED — one renaming waits for the next deploy (2026-12-07), with
+migration 0069:** the trial plan « Essai Organisation » becomes « Essai Pro »
+(name only; code `org_trial` kept). Detail in "Account types shown as Basic
+and Pro" below.
+
 **Before it: `289f679` (deploy #54, 2026-12-07) — an accepted offer closes the
 Top-N to soliciting.** A request with an accepted offer could still be solicited from its
 Top-N; found by walking the soumission flow end to end on a copy of prod, the
@@ -2376,7 +2381,7 @@ match".
 - **Unchanged**: the internal values `individual` / `organization`
   (`user.account_type`, `plan.audience`), the word "organisation" where it
   means the company (its name, the Organisation tab of Paramètres, the signup
-  hints), and the `org_trial` plan, still named « Essai Organisation ». The
+  hints). The
   dev quick sign-in buttons on `/login` still read "indiv." and "org".
 
 Verified: the migration run on a copy of prod's dump of the same day
@@ -2390,8 +2395,15 @@ Basic · Pro · Interne; Clients shows « Comptes Basic (1) » and « Comptes Pr
 applied (see deploy #55's verification). The dev database has not taken the
 migration; it will at its next `migrate`.
 
-Left as is, for the owner: a Pro account's trial plan is still called « Essai
-Organisation ».
+**Then, the same day (owner: « renomme aussi "Essai Organisation" en "Essai
+Pro" »):** migration **0069** renames the trial plan of a Pro account — name
+only. Its code stays `org_trial` and its id `plan-org-trial`: the signup looks
+the plan up by that code (`src/server/auth.ts`), and the code matches the
+internal value `organization`, which did not change either. No text in the
+locales named that plan. Run with the real migrate command on a copy of prod
+taken after deploy #55 (`osi-20261207-201817`): 69 → 70 migrations, the row
+reads « Essai Pro », its one subscription is untouched, a second run changes
+nothing. Not opened in a browser: the name is drawn from the row, as Plus is.
 
 ### The soumission flow, walked end to end — one hole closed (2026-12-07)
 

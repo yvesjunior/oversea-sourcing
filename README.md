@@ -660,7 +660,9 @@ until then, is **Plus**: name, code (`plus`) and id (`plan-plus`) renamed
 together by migration 0068, so that a Basic account never sits on a plan
 called Pro. The internal values (`user.account_type`, `plan.audience`) are
 unchanged, and "organisation" stays where it means the
-company itself. The `org_trial` plan is still named « Essai Organisation ».
+company itself. The trial plan of a Pro account is named « Essai Pro »
+(migration 0069; « Essai Organisation » until then) — its code stays
+`org_trial`, because the signup looks it up by that code.
 
 **Soumissions are a paid feature** (owner, 2026-09-14: *"to ask a quote, a
 buyer should have a paid subscription — Pro for an individual account,
