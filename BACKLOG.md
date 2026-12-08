@@ -38,9 +38,28 @@ tracked to delivery** — with the PDF report available throughout.
 
 ### START HERE — handoff, 2026-09-14 (read this first)
 
-**Prod = `da1d85f` (deploy #55, 2026-12-07) — account types read Basic and
-Pro, the individual plan Pro is now Plus.** `main` and prod are level, bar the
-commit that records this. Migration **0068** ran: the plan is `plan-plus` /
+**Prod = `60fc083` (deploy #56, 2026-12-07) — the trial plan is named « Essai
+Pro ».** `main` and prod are level, bar the commit that records this.
+Migration **0069** ran: name only, code `org_trial` kept. Detail in "Account
+types shown as Basic and Pro" below.
+
+**Deploy #56 verification** — backup first (`osi-20261207-202005.sql.gz`, 31 M,
+`gzip -t` passed; uploads archive 85 B, not opened). Nothing in progress on
+prod at that moment: 24 requests, all `report_ready`, no pg-boss job `created`,
+`active` or `retry`. Before the deploy, the migration run by the real command
+on a copy of prod taken after #55. Build gate: 1060 tests; `verify-build.sh`
+run by the script (182 SSR chunks, no cycle, boot check HTTP 200). Read on the
+VM afterwards: `git log` at `60fc083`; 70 migrations applied (69 before); the
+row `plan-org-trial` / `org_trial` reads « Essai Pro » and keeps its one
+subscription, no subscription without a plan; `web`, `worker`,
+`worker-research` recreated and up with 0 restarts, `database` and `redis`
+left running; 24 requests, 13 users, 3 quotes, 0 deal, 14 subscriptions — the
+same counts as before. https://osi-solutions.com/, `/login` and `/signup`
+answer 200. **Not seen on prod: any screen that shows the plan's name** — this
+session cannot sign in there.
+
+**Before it: `da1d85f` (deploy #55, 2026-12-07) — account types read Basic and
+Pro, the individual plan Pro is now Plus.** Migration **0068** ran: the plan is `plan-plus` /
 `plus` / Plus. Detail in "Account types shown as Basic and Pro" below.
 
 **Deploy #55 verification** — backup first (`osi-20261207-200134.sql.gz`, 31 M,
@@ -61,11 +80,6 @@ subscriptions — the same counts as before the deploy.
 https://osi-solutions.com/, `/login` and `/signup` answer 200, and the signup
 page served by prod shows « Type de compte » Basic | Pro. **Not seen on prod:
 the staff screens (Abonnements, Clients)** — this session cannot sign in there.
-
-**NOT DEPLOYED — one renaming waits for the next deploy (2026-12-07), with
-migration 0069:** the trial plan « Essai Organisation » becomes « Essai Pro »
-(name only; code `org_trial` kept). Detail in "Account types shown as Basic
-and Pro" below.
 
 **Before it: `289f679` (deploy #54, 2026-12-07) — an accepted offer closes the
 Top-N to soliciting.** A request with an accepted offer could still be solicited from its
@@ -584,6 +598,7 @@ deploy failed mid-session and prod was rolled back; see #24.
 | 23 | `5b90649` | — | **the platform workspace can no longer be deleted** — the org-plugin's own `POST /organization/delete` bypassed `destroyWorkspace`; guard moved into a `beforeDeleteOrganization` hook |
 | 24 | `95b825a` | — | **filters on all four ops lists** (multi-account + week/month/year/custom period) · **the global supplier directory is staff-only** · the DB cleared for fresh testing. *First attempt (`77d37b0`) took prod down — see the chunk-cycle note* |
 | 25 | `b7481d6` | — | **"linked supplier" widened to four traces** (matched · quoted · dealt · contract party) · **a session opens in your PERSONAL workspace** when you have one · the discovery store cleared for a cold research test |
+| 56 | `60fc083` | 0069 | **The trial plan « Essai Organisation » is named « Essai Pro ».** Name only — the code `org_trial` stays, the signup looks the plan up by it. Run first on a copy of prod with the real migrate command; on prod, 70 migrations applied, the plan keeps its one subscription. Screens not seen on prod |
 | 55 | `da1d85f` | 0068 | **Account types read Basic and Pro; the individual plan Pro is now Plus.** Labels on signup, Abonnements and Clients in both locales; migration 0068 renames the plan's name, code (`plus`) and id (`plan-plus`) and moves its subscriptions in one statement. Run first on a copy of prod with the real migrate command; on prod, 69 migrations applied, no subscription without a plan, the public signup page shows Basic \| Pro. Staff screens not seen on prod |
 | 54 | `289f679` | — | **An accepted offer closes the Top-N to soliciting.** `requestQuotesFn` read only the quotes of the suppliers being asked, so a request already decided still took a new `requested` quote and alerted staff; the rule (`planSolicitation`) now reads every quote of the request, and the request page shows ranks and the refusal sentence once a dossier exists. Found on a copy of prod; not exercised on prod itself (no accepted offer there) |
 | 53 | `ad4fd6a` | — | **The search is called directly on every tier.** `allowed_callers: ["direct"]` on `web_search_20260209`, the search's `max_tokens` 8,000 → 16,000, a pass cut off before naming anyone is a failed run (`IncompleteSearchError`); #52's budget prompt, doubled cap and retry removed. Run inside prod's research worker on request 3040's brief: `balanced` 14 suppliers in 61 s, `best` 10 in 103 s. |
