@@ -39,8 +39,37 @@ tracked to delivery** — with the PDF report available throughout.
 
 ### START HERE — handoff, 2026-09-14 (read this first)
 
-**Prod = `60fc083` (deploy #56, 2026-12-07) — the trial plan is named « Essai
-Pro ».** `main` and prod are level, bar the commit that records this.
+**Prod = `94d07b0` (deploy #57, 2026-12-28) — the legal pages, read-and-accept
+and the legal editor are live, and ask nothing of anyone yet.** `main` and prod
+are level, bar the commit that records this. Migration **0070** ran: three new
+tables, all empty. **No document is published on prod**, so no sign-up form
+shows a terms block and no account is stopped: the owner turns each document on
+by publishing its first version from Documents légaux, with counsel's text.
+Detail in "Legal pages, read-and-accept, and the editor in the dashboard" below.
+
+**Deploy #57 verification** — backup first (`osi-20261228-140230.sql.gz`, 31 M,
+`gzip -t` passed; uploads archive 85 B, not opened). Nothing in progress on
+prod at that moment: 26 requests, all `report_ready`, no pg-boss job `created`,
+`active` or `retry`. Before the deploy, the migration run by the real command
+on a copy of that backup (70 → 71, the three `legal_*` tables). Build gate:
+1096 tests; `verify-build.sh` run by the script. Read on the VM afterwards:
+`git log` at `94d07b0`; 71 migrations applied; `legal_version`, `legal_draft`,
+`legal_acceptance` exist with 0 rows each; `migrate` exited 0; `web`, `worker`,
+`worker-research` recreated and up with 0 restarts, `database` and `redis` left
+running; 26 requests, 13 users, 3 quotes, 14 subscriptions — the same counts as
+before. On https://osi-solutions.com: `/`, `/login`, `/signup`, the five
+`/legal/*` pages, `/sitemap.xml` and `/robots.txt` answer 200; `/legal/nope`
+and `/nope/xyz` answer 404; `/demandes`, `/acceptation` and
+`/interne/documents-legaux` redirect an anonymous visitor to sign-in; the six
+security headers arrive through Cloudflare; the pages reference no Google font
+host and the stylesheet's own font file answers 200 `font/woff2`; the legal
+links are in the footer of `/` and `/signup`; `/legal/conditions` reads
+« Version provisoire, non publiée »; `/signup` shows no terms block. **Not
+seen on prod: the editor, the acceptance page, or any signed-in screen** — this
+session cannot sign in there.
+
+**Before it: `60fc083` (deploy #56, 2026-12-07) — the trial plan is named
+« Essai Pro ».**
 Migration **0069** ran: name only, code `org_trial` kept. Detail in "Account
 types shown as Basic and Pro" below.
 
@@ -2425,7 +2454,7 @@ version, answers `TERMS_NOT_ACCEPTED`; both invitation redemptions answer
 (192 SSR chunks, no cycle, boot 200); the built site references no Google font
 host.
 
-**Not checked.** The headers behind Cloudflare (read locally only). Google
+**Not checked.** Google
 sign-in through the gate (no Google credentials in dev) — it relies on the
 same `legalPending` flag as the buyer above. The dark theme and a phone width
 were looked at on `/signup` and on two legal pages only.
