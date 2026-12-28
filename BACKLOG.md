@@ -936,8 +936,9 @@ before diagnosing anything. That took ~4 minutes today.
   request and quote** (6 on 2026-09-12, raised 2026-09-13), then the row, the
   `file` row and the bytes go
   (`ec6c063`, migration 0042, deploy #36 — see "Document retention" below). `storage.deleteFile` is finally called on user files.
-  ❗ **Account deletion is still unanswered**: destroying a workspace cascades
-  documents away without passing through the sweep, so those bytes linger.
+  ✅ **Account deletion answered 2026-12-28**: a destroyed workspace now takes
+  its files' bytes with it — see "A destroyed workspace takes its files with
+  it" below.
 - ❓ **Three parcours questions still unanswered by the owner:** may OSI nudge
   a buyer who never picks suppliers (step 05)? is signature-before-deposit the
   right order (step 12)? who updates production milestones (step 14) — every
@@ -2406,6 +2407,48 @@ actually receives. Raising the number is a plan setting, not a code
 change. Open question: whether the dossier should say "5 of 9 shown"
 rather than leaving the buyer to assume five is all there was.
 
+### A destroyed workspace takes its files with it (2026-12-28)
+
+Found while writing the privacy policy: the text could not honestly say that
+deleting an account erases what was uploaded. Destroying a workspace with no
+contract and no deal deleted the organisation row, the cascade took its `file`
+rows, and a row is the only thing that knows where its bytes are — so the
+uploads stayed on the volume for ever, belonging to nobody. Owner, 2026-12-28:
+"Fix the gap".
+
+- `destroyWorkspace` ([`src/server/account.ts`](src/server/account.ts)) now
+  reads the workspace's storage keys **before** the cascade, inside one
+  transaction that first locks the organisation row — an upload inserts a
+  `file` row that references it and waits on that lock, so none slips in
+  between the reading and the delete. Then the organisation goes, then the
+  bytes.
+- **Rows first, bytes second** — the reverse of the retention sweep, on
+  purpose. In the sweep a failure must leave a document that still downloads.
+  Here the workspace is already gone by its owner's decision, and bytes
+  removed before a delete that then failed would leave a live workspace full
+  of dead links.
+- Removing the bytes never throws: one key that cannot be removed is logged
+  and the rest goes on, as does the deletion of the members' accounts.
+- The `workspace.destroyed` audit entry now carries `files` and `bytesFreed`.
+- **An archived workspace is untouched**: contracts and dossiers keep their
+  files.
+
+**Checked** on a copy of prod (backup `osi-20261228-140230`, throwaway
+database and a scratch upload folder, both removed): a plain workspace with
+two files, one behind a `document` row, is destroyed, its bytes and their
+folders are gone, its only member's account is deleted, the audit entry reads
+2 files and 24 bytes; a workspace with a deal is archived and keeps its file;
+a workspace whose bytes were already missing is destroyed without error;
+another workspace's file is untouched. 1096 tests.
+
+**Nothing to clean on prod**: read on 2026-12-28, the `file` table has 0 rows
+and the upload volume holds 0 files, although one `workspace.destroyed` entry
+exists — that workspace had uploaded nothing that remains.
+
+**Still open.** Nothing purges an archived workspace at the end of its six
+years. A crash between the delete and the removal of the bytes would still
+leave them behind; nothing walks the volume looking for files without a row.
+
 ### Legal pages, read-and-accept, and the editor in the dashboard (2026-12-28)
 
 Owner, 2026-12-28: "we need to work on cookies and acception with terms and
@@ -3100,10 +3143,11 @@ an hour across DST because `setMonth` works in local time. **Do not "fix" the se
 civil-date machinery in `period.ts` — that exists because a DAY boundary decides
 which week a row belongs to, and an hour inside three years decides nothing.
 
-**❗ Still open: account deletion is a different policy.** Destroying a
-workspace cascades `document` away without passing through this sweep, so those
-bytes still linger. "Six months after the request is deleted" does not answer
-"what happens when the customer leaves", and that needs its own decision.
+**✅ Closed 2026-12-28: account deletion is a different policy, and it now has
+one.** Destroying a workspace cascaded `document` away without passing through
+this sweep, so those bytes lingered. The owner's answer to "what happens when
+the customer leaves": the files go at once, with the workspace — see "A
+destroyed workspace takes its files with it".
 
 ### An offer is valid for one month — and then the buyer may ask again (2026-09-14)
 

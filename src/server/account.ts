@@ -61,6 +61,28 @@ export async function hasFinancialActivity(workspaceId: string): Promise<boolean
   return Boolean(contract ?? deal);
 }
 
+/** Remove the bytes of files whose rows are already gone; returns the bytes
+ *  freed. Never throws: the workspace's deletion is done by the time this
+ *  runs, and one unreadable key must not stop the rest — nor the deletion of
+ *  the members' accounts that follows. A key that could not be removed is
+ *  logged, which is the only place it is still written down. */
+async function deleteStoredFiles(
+  files: readonly { storageKey: string; size: number }[],
+): Promise<number> {
+  if (files.length === 0) return 0;
+  const storage = await import("@/server/storage");
+  let bytesFreed = 0;
+  for (const file of files) {
+    try {
+      await storage.deleteFile(file.storageKey);
+      bytesFreed += file.size;
+    } catch (error) {
+      console.error(`workspace destroyed: could not remove ${file.storageKey}:`, error);
+    }
+  }
+  return bytesFreed;
+}
+
 export type WorkspaceRemoval =
   /** Erased outright: nothing financial was attached to it. */
   | { outcome: "destroyed"; deletedUsers: number }
@@ -126,14 +148,39 @@ export async function destroyWorkspace(
     columns: { userId: true },
   });
 
-  await db.delete(schema.organization).where(eq(schema.organization.id, workspaceId));
+  // The bytes go with the rows (2026-12-28). Deleting the organisation
+  // cascades its `file` rows, and a row is the only thing that knows where
+  // its bytes are: until this date the uploads of a destroyed workspace
+  // stayed on the volume for ever, belonging to nobody. So the keys are read
+  // BEFORE the cascade, under a lock on the organisation row — an upload
+  // inserts a `file` row that references it, and waits on that lock, so none
+  // can slip in between the reading and the delete.
+  const files = await db.transaction(async (tx) => {
+    await tx
+      .select({ id: schema.organization.id })
+      .from(schema.organization)
+      .where(eq(schema.organization.id, workspaceId))
+      .for("update");
+    const owned = await tx
+      .select({ storageKey: schema.file.storageKey, size: schema.file.size })
+      .from(schema.file)
+      .where(eq(schema.file.organizationId, workspaceId));
+    await tx.delete(schema.organization).where(eq(schema.organization.id, workspaceId));
+    return owned;
+  });
+  // Rows first, bytes second — the reverse of the retention sweep, on
+  // purpose. There a failure must leave a document that still downloads;
+  // here the workspace is already gone by the owner's decision, and bytes
+  // removed before a delete that then failed would leave a live workspace
+  // full of dead links.
+  const bytesFreed = await deleteStoredFiles(files);
   const { logAudit } = await import("@/server/audit");
   await logAudit({
     ...(actor ?? {}),
     organizationName: workspace.name,
     action: "workspace.destroyed",
     target: workspace.name,
-    detail: { type: workspace.type, members: members.length },
+    detail: { type: workspace.type, members: members.length, files: files.length, bytesFreed },
   });
 
   let deletedUsers = 0;

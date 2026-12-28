@@ -4085,10 +4085,15 @@ backlog cites them that way), then the smaller product items.
 1. ~~**Document retention policy.**~~ **Answered** (owner, 2026-09-12/13):
    a document orphaned from its request and quote is kept **36 months**, then
    row, `file` row and bytes go; an archived workspace is kept **six years**.
-   **What remains open:** destroying a workspace with **no** contract or deal
-   still cascades its `document` and `file` rows away without passing through
-   the sweep, so those bytes linger on the volume. And the remote-vs-local
-   storage backend is still deferred to an env-var switch, to be discussed.
+   ~~Destroying a workspace with **no** contract or deal cascaded its
+   `document` and `file` rows away without passing through the sweep, so
+   those bytes lingered on the volume.~~ **Closed 2026-12-28:**
+   `destroyWorkspace` reads the workspace's storage keys under a lock on the
+   organisation row, deletes the organisation, then deletes the bytes, and
+   writes the count and the bytes freed in the `workspace.destroyed` audit
+   entry. **What remains open:** the remote-vs-local storage backend is still
+   deferred to an env-var switch, to be discussed; and nothing purges an
+   archived workspace at the end of its six years.
 2. ~~**Is the deal layer a plan dimension?**~~ **Answered yes** (owner,
    2026-09-14): soumissions need a paid plan — `plan.quotes_enabled`, false
    on `free` and `org_trial`, enforced in `requestQuotesFn` (see *Plans &

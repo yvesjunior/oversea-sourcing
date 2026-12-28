@@ -72,9 +72,9 @@ export async function openFileStream(storageKey: string): Promise<Readable | nul
 }
 
 /** Whoever recorded this key has outlived its bytes. Logged once, here, so
- *  no caller can forget to. For a user file it should not happen: the
- *  retention sweep (retention.ts) is the only thing that deletes one, and it
- *  takes the row with the bytes. */
+ *  no caller can forget to. For a user file it should not happen: only the
+ *  retention sweep (retention.ts) and the destruction of a workspace
+ *  (account.ts) delete one, and both take the row with the bytes. */
 function logMissing(storageKey: string): void {
   console.error(`storage: no bytes for key ${storageKey} — a record points at a file that is gone`);
 }
