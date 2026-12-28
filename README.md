@@ -1964,9 +1964,12 @@ flow stays on it if the switch goes back to `off`.
 
 **On on prod since 2026-12-28**, by the owner's decision ("Switch all on"),
 with `rfq.reply_to` set to contact@osi-solutions.com so that a batch can
-leave. On prod only the internal plan includes quotes today (four
-workspaces): a request from a free or trial workspace still ends at the
-report. The code default stays `off`, so a fresh database starts without it.
+leave. The same day the owner gave the free and trial plans supplier offers
+on prod ("Yes, all plans"), so every plan includes them there and every new
+request forks to the pack flow; migration 0044's rule — offers are a paid
+feature — still holds on a fresh database. A request already at the report
+stays on the report flow, where its buyer can now ask the listed suppliers
+for offers themselves. The code default of the switch stays `off`.
 
 What is already true on the pack flow, and tested as the owning workspace:
 

@@ -71,10 +71,20 @@ rehearsed on a copy of it.
 - `flow.pack_enabled` **on**. `rfq.reply_to` set to
   **contact@osi-solutions.com** with it, because a batch refuses to leave
   while that is empty — the address the product already gives buyers; nobody
-  confirmed in this session that the mailbox is read. Only `plan-internal`
-  includes quotes among the plans in use on prod (4 workspaces; the 9 free and
-  1 trial workspaces do not), so only their requests fork. The 27 existing
+  confirmed in this session that the mailbox is read. The 27 existing
   requests are all `report_ready` and stay there.
+- **Every plan includes supplier offers** (owner: "Yes, all plans"). Until
+  then only `plan-internal` did among the plans in use (4 workspaces), so the
+  pack flow reached nobody else. `plan.quotes_enabled` set to true on `free`
+  and `org_trial` — 9 and 1 workspaces — with a `plan.updated` audit entry
+  each; backup first (`osi-20261228-145146.sql.gz`, `gzip -t` passed),
+  rehearsed on a copy where a free, a trial and an internal workspace all
+  resolved to "forks to the pack flow". This sets aside, on prod, the
+  2026-09-14 decision that offers are a paid feature; migration 0044 still
+  applies it to a fresh database. **Side effect:** the two existing requests
+  of a free and a trial workspace are on the report flow, and their buyers
+  can now ask the suppliers in their report for offers themselves — real mail
+  to real suppliers (Resend is live on prod).
 - `contracts.supplier_signature` **on**. The reason it shipped off — whether
   a signature given in the platform by an external party is sufficient
   evidence — **has not been put to counsel**. No contract exists on prod yet.
