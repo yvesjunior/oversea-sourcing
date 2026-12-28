@@ -39,9 +39,28 @@ tracked to delivery** — with the PDF report available throughout.
 
 ### START HERE — handoff, 2026-09-14 (read this first)
 
-**Prod = `94d07b0` (deploy #57, 2026-12-28) — the legal pages, read-and-accept
-and the legal editor are live, and ask nothing of anyone yet.** `main` and prod
-are level, bar the commit that records this. Migration **0070** ran: three new
+**Prod = `6985dc7` (deploy #58, 2026-12-28) — a destroyed workspace takes its
+files with it.** `main` and prod are level, bar the commit that records this.
+No migration. Detail in "A destroyed workspace takes its files with it" below.
+
+**Deploy #58 verification** — backup first (`osi-20261228-142642.sql.gz`, 31 M,
+`gzip -t` passed; uploads archive 85 B, not opened). Nothing in progress on
+prod at that moment: 26 requests, all `report_ready`, no pg-boss job `created`,
+`active` or `retry`; 0 `file` rows. Build gate: 1096 tests; `verify-build.sh`
+run by the script (192 SSR chunks, no cycle, boot check passed). Read on the VM
+afterwards: `git log` at `6985dc7`; still 71 migrations, `migrate` exited 0;
+`web`, `worker`, `worker-research` recreated and up with 0 restarts and no
+error line in their logs, `database` and `redis` left running; the running
+build contains `deleteStoredFiles`; 26 requests, 13 users, 14 organisations,
+3 quotes, 14 subscriptions — the same counts as before.
+https://osi-solutions.com/, `/login`, `/signup` and `/legal/confidentialite`
+answer 200, an unknown address 404, `/demandes` redirects to sign-in. **Not
+exercised on prod: the deletion itself** — no workspace was destroyed there,
+and prod holds no uploaded file to lose.
+
+**Before it: `94d07b0` (deploy #57, 2026-12-28) — the legal pages,
+read-and-accept and the legal editor are live, and ask nothing of anyone
+yet.** Migration **0070** ran: three new
 tables, all empty. **No document is published on prod**, so no sign-up form
 shows a terms block and no account is stopped: the owner turns each document on
 by publishing its first version from Documents légaux, with counsel's text.
