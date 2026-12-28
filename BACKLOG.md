@@ -2464,6 +2464,12 @@ another workspace's file is untouched. 1096 tests.
 and the upload volume holds 0 files, although one `workspace.destroyed` entry
 exists — that workspace had uploaded nothing that remains.
 
+**The archive rule stays as it is** (owner, 2026-12-28). Asked whether a
+workspace that received supplier offers but never accepted one should be kept
+too: "no need to keep offer, there is no legal or finance aspect there". So a
+contract or a deal archives a workspace, and nothing else does; offers and
+their documents go with a destroyed workspace.
+
 **Still open.** Nothing purges an archived workspace at the end of its six
 years. A crash between the delete and the removal of the bytes would still
 leave them behind; nothing walks the volume looking for files without a row.
