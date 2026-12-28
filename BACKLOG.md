@@ -39,12 +39,29 @@ tracked to delivery** — with the PDF report available throughout.
 
 ### START HERE — handoff, 2026-09-14 (read this first)
 
-**Prod = `6985dc7` (deploy #58, 2026-12-28) — a destroyed workspace takes its
-files with it.** `main` and prod are level, bar the commit that records this.
-No migration. Detail in "A destroyed workspace takes its files with it" below.
+**Prod = `c53064d` (deploy #59, 2026-12-28) — a supplier is a number to the
+buyer until the buyer signs the mandate.** `main` and prod are level, bar the
+commit that records this. Migration 0071. Before it: `6985dc7` (deploy #58,
+same day) — a destroyed workspace takes its files with it.
 
-**Supplier names are hidden from buyers — BUILT 2026-12-28, NOT deployed**
-(migration 0071). Owner's three decisions: the reveal is the buyer's signature
+**Deploy #59 verification** — backup first (`osi-20261228-153001.sql.gz`, 31 M,
+`gzip -t` clean). The build check failed in the main checkout before anything
+reached the VM: its local `node_modules` lacks `@fontsource-variable/outfit`
+(added with the fonts, never installed there) — nothing to do with the change.
+The same check passed in the worktree, at the same commit, and the deploy ran
+from there. **`npm install` in the main checkout is owed before the next
+deploy from it.** After the deploy: VM at `c53064d`; `web`, `worker`,
+`worker-research` recreated, running, 0 restarts, 0 error lines in the first
+minute; 72 migrations (`request_supplier_alias` there and empty,
+`deal.supplier_revealed_at` there); counts unchanged (27 requests, 13 users,
+14 workspaces, 3 offers, 112 matches, 0 dossiers, 0 contracts); `/`, `/login`,
+`/signup`, `/legal/confidentialite` 200, an unknown path 404, `/demandes` and
+`/demandes/3039` 307 to the sign-in page. **Not looked at on prod:** a buyer's
+screen — nobody can be signed in from here; what a buyer reads was checked on
+a copy of prod the same day (below).
+
+**Supplier names are hidden from buyers — LIVE on prod since deploy #59**
+(built 2026-12-28, migration 0071). Owner's three decisions: the reveal is the buyer's signature
 on the OSI mandate; before it the buyer reads « Fournisseur N », the country,
 the verified badge, the scores and the offer's terms; an offer's files are
 counted, not handed over. The buyer's identity now reaches the supplier at the
@@ -66,7 +83,7 @@ neither seen by the buyer nor sent by staff before it. Detail in the README,
 - **Not checked:** the supplier's portal page before and after (only the
   column); the English screens (keys present in both files, not looked at);
   a manual or in-portal signature path (same function, one path exercised).
-- **Owed with the deploy:** version 2 of the client and supplier terms — the
+- **Still owed, now that it is live:** version 2 of the client and supplier terms — the
   sentence « communiquée … à l'ouverture du Dossier » is no longer true. The
   corrected text is in `legal-texts/`; publishing it is the owner's call.
 - **Seen in passing, not touched:** the top bar is wider than a 375 px screen
