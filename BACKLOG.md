@@ -83,9 +83,21 @@ neither seen by the buyer nor sent by staff before it. Detail in the README,
 - **Not checked:** the supplier's portal page before and after (only the
   column); the English screens (keys present in both files, not looked at);
   a manual or in-portal signature path (same function, one path exercised).
-- **Still owed, now that it is live:** version 2 of the client and supplier terms — the
-  sentence « communiquée … à l'ouverture du Dossier » is no longer true. The
-  corrected text is in `legal-texts/`; publishing it is the owner's call.
+- **Version 2 of the client and supplier terms — PUBLISHED on prod 2026-12-28**
+  at the owner's request, by a script on the VM under his account (I cannot
+  sign in there), after a backup (`osi-20261228-154139.sql.gz`) and a rehearsal
+  on a copy. Both identities are now said to be exchanged when the buyer signs
+  the mandate; the client terms gain a paragraph saying a supplier is a number
+  until then. Floor set to 2 (a change of substance), which asks nothing of
+  anyone today: `legal_acceptance` held 0 rows. Read afterwards:
+  `/legal/conditions` and `/legal/conditions-fournisseur` show « Version 2 »
+  and the new sentences, in French, and the client page in English; two
+  `legal.published` audit entries. **Not looked at:** the acceptance page a
+  signed-in account is sent to.
+- **Still owed: version 2 of the privacy policy.** Its section on who receives
+  what carries the same sentence (« communiquée au fournisseur retenu à
+  l'ouverture du dossier »). Corrected in `legal-texts/`, not published — the
+  owner was asked about the two terms only.
 - **Seen in passing, not touched:** the top bar is wider than a 375 px screen
   on the request page (the page scrolls sideways by ~75 px).
 

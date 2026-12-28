@@ -1024,10 +1024,11 @@ name before committing to OSI's role.
 
 **Known limits.** (1) What a supplier types into an offer's free text, or
 prints on a file staff choose to share on the dossier, is not read by the
-platform: staff's review of the pack is the safeguard. (2) The published
-client and supplier terms (version 1) still say the buyer's identity is given
-to the supplier « à l'ouverture du Dossier »; the sentence is corrected in
-`legal-texts/` and owed in a version 2. (3) A request numbered by an old
+platform: staff's review of the pack is the safeguard. (2) The client and
+supplier terms say it since their version 2 (published 2026-12-28); the
+published privacy policy (version 1) still says the buyer's identity is given
+to the supplier « à l'ouverture du dossier » — corrected in `legal-texts/`,
+owed in its version 2. (3) A request numbered by an old
 notification rather than by its report can start at 2 — stable, only odd.
 
 ### The platform workspace cannot be deleted
