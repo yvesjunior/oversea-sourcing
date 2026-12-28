@@ -220,7 +220,7 @@ export const getContractsFn = createServerFn({ method: "GET" }).handler(
     ]);
 
     // Staff see every workspace's contracts; a buyer sees their own.
-    const rows = await db
+    const allRows = await db
       .select({
         contract: schema.contract,
         deal: schema.deal,
@@ -258,6 +258,28 @@ export const getContractsFn = createServerFn({ method: "GET" }).handler(
         })
         .filter((d) => d.missing > 0);
     }
+
+    // A buyer reads suppliers through the lens (2026-12-28): a number until
+    // the mandate is signed — and no purchase order before that, since a
+    // purchase order names both sides. Staff read everything as it is.
+    const identity = await import("@/server/supplier-identity");
+    const lens = canDraft
+      ? null
+      : await identity.buyerLens(
+          caller.workspaceId,
+          caller.locale,
+          allRows.map((r) => ({ requestId: r.deal.requestId, supplierId: r.deal.supplierId })),
+        );
+    const rows = lens
+      ? allRows
+          .filter(
+            (r) => r.contract.type !== "purchase_order" || !identity.dealHiddenFrom(lens, r.deal),
+          )
+          .map((r) => ({
+            ...r,
+            deal: { ...r.deal, supplierName: identity.dealSupplierName(lens, r.deal) },
+          }))
+      : allRows;
 
     if (rows.length === 0) {
       return { contracts: [], pendingDeals, canDraft, canSend: canSend2, canSign, canVoid };
@@ -365,6 +387,7 @@ export const draftContractsFn = createServerFn({ method: "POST" })
 
     const { missingContracts, formatContractNumber } = await import("@/lib/contract-types");
     const { renderContract } = await import("@/lib/contract-templates");
+    const { supplierForContract } = await import("@/server/supplier-identity");
     // The buyer and OSI always exist; the supplier comes from the deal.
     const roles: ContractPartyRole[] = ["buyer", "osi", "supplier"];
     const todo = missingContracts(
@@ -402,7 +425,9 @@ export const draftContractsFn = createServerFn({ method: "POST" })
           date: new Date(),
           buyerName: workspace?.name ?? "Client",
           osiName: "Oversea Sourcing Intelligence",
-          supplierName: deal.supplierName,
+          // The mandate is signed before the buyer knows the supplier: it
+          // carries the number, never the name (2026-12-28).
+          ...(await supplierForContract(spec.type, locale, deal)),
           dealTitle: deal.title,
           amountCents: deal.amountCents,
           currency: deal.currency,
@@ -515,7 +540,9 @@ export const regenerateContractContentFn = createServerFn({ method: "POST" })
       date: contract.createdAt,
       buyerName: workspace?.name ?? "Client",
       osiName: "Oversea Sourcing Intelligence",
-      supplierName: deal.supplierName,
+      ...(await (
+        await import("@/server/supplier-identity")
+      ).supplierForContract(contract.type, locale, deal)),
       dealTitle: deal.title,
       amountCents: deal.amountCents,
       currency: deal.currency,
@@ -621,9 +648,19 @@ export const getRequestDealStatusFn = createServerFn({ method: "GET" })
     // workspace only when they are NOT staff — the ops-half rule P2 learned.
     if (!canDraft && deal.organizationId !== caller.workspaceId) return { ...empty, canDraft };
 
-    const contracts = await db.query.contract.findMany({
+    const identity = await import("@/server/supplier-identity");
+    const lens = canDraft
+      ? null
+      : await identity.buyerLens(caller.workspaceId, caller.locale, [
+          { requestId: deal.requestId, supplierId: deal.supplierId },
+        ]);
+    const hiddenDeal = lens !== null && identity.dealHiddenFrom(lens, deal);
+    const allContracts = await db.query.contract.findMany({
       where: eq(schema.contract.dealId, deal.id),
     });
+    const contracts = allContracts.filter(
+      (contract) => !hiddenDeal || contract.type !== "purchase_order",
+    );
     const parties = contracts.length
       ? await db.query.contractParty.findMany({
           where: inArray(
@@ -636,14 +673,14 @@ export const getRequestDealStatusFn = createServerFn({ method: "GET" })
     const { missingContracts } = await import("@/lib/contract-types");
     const missing = missingContracts(
       ["buyer", "osi", "supplier"],
-      contracts.map((c) => c.type),
+      allContracts.map((c) => c.type),
     ).map((spec) => spec.type);
 
     return {
       deal: {
         id: deal.id,
         title: deal.title,
-        supplierName: deal.supplierName,
+        supplierName: lens ? identity.dealSupplierName(lens, deal) : deal.supplierName,
         status: deal.status,
       },
       contracts: contracts.map((contract) => {
@@ -714,6 +751,11 @@ export const getContractEventsFn = createServerFn({ method: "GET" })
     // one of them for staff standing in the internal workspace.
     const isStaff = await effectiveHasPermission(session, "contracts");
     if (!isStaff && contract.organizationId !== caller.workspaceId) return [];
+    if (!isStaff && contract.type === "purchase_order") {
+      // Not listed to a buyer before the reveal, so not readable by id either.
+      const { dealIsHiddenFromBuyer } = await import("@/server/supplier-identity");
+      if (await dealIsHiddenFromBuyer(contract.dealId)) return [];
+    }
 
     const rows = await db.query.contractEvent.findMany({
       where: eq(schema.contractEvent.contractId, contract.id),

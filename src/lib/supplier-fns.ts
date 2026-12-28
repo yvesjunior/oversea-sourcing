@@ -217,11 +217,17 @@ export const getLinkedSuppliersFn = createServerFn({ method: "GET" }).handler(
     const packFlow = await packFlowRequestIds([...matched, ...quoted].map((row) => row.requestId));
     const disclosed = [...matched, ...quoted].filter((row) => !packFlow.has(row.requestId));
 
+    // Of those, only the companies this workspace knows BY NAME (2026-12-28):
+    // a supplier is a number on a request until the buyer has signed the
+    // mandate of a dossier with it. A directory of names would be the whole
+    // shortlist handed over on another page.
+    const { revealedSupplierIds } = await import("@/server/supplier-identity");
+    const revealed = await revealedSupplierIds(workspaceId);
     const linkedIds = [
       ...new Set(
         [...disclosed, ...dealt, ...partied]
           .map((row) => row.id)
-          .filter((id): id is string => id !== null),
+          .filter((id): id is string => id !== null && revealed.has(id)),
       ),
     ];
     if (linkedIds.length === 0) return EMPTY;

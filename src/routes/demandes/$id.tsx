@@ -816,6 +816,12 @@ function DemandeDetail() {
                 </div>
               )}
 
+              {demande.matches.some((m) => m.supplier.hidden) && (
+                <p className="mt-4 rounded-lg border border-border bg-secondary/40 px-4 py-3 text-xs text-muted-foreground">
+                  {t("identity.hiddenNote")}
+                </p>
+              )}
+
               <ul className="mt-5 space-y-3">
                 {demande.matches.map((m) => (
                   <li
@@ -898,7 +904,16 @@ function DemandeDetail() {
                         this company is. Falls back to the page the research
                         agent read them from when they have no own site. */}
                     <span className="pr-4">
-                      {(externalUrl(m.supplier.website) ?? externalUrl(m.supplier.sourceRef)) ? (
+                      {m.supplier.hidden ? (
+                        /* Not a dead "visit the site" button: the site is
+                           withheld with the name, and the line says when.
+                           From tablet width up only — on a phone the note
+                           above the list says it once, and the card has no
+                           room for it beside the scores. */
+                        <span className="hidden max-w-[9rem] text-right text-[11px] leading-tight text-muted-foreground sm:block">
+                          {t("identity.afterMandate")}
+                        </span>
+                      ) : (externalUrl(m.supplier.website) ?? externalUrl(m.supplier.sourceRef)) ? (
                         <Button size="sm" asChild>
                           <a
                             href={

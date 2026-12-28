@@ -43,6 +43,35 @@ tracked to delivery** — with the PDF report available throughout.
 files with it.** `main` and prod are level, bar the commit that records this.
 No migration. Detail in "A destroyed workspace takes its files with it" below.
 
+**Supplier names are hidden from buyers — BUILT 2026-12-28, NOT deployed**
+(migration 0071). Owner's three decisions: the reveal is the buyer's signature
+on the OSI mandate; before it the buyer reads « Fournisseur N », the country,
+the verified badge, the scores and the offer's terms; an offer's files are
+counted, not handed over. The buyer's identity now reaches the supplier at the
+same signature, not when the dossier opens, and the purchase order can be
+neither seen by the buyer nor sent by staff before it. Detail in the README,
+"A supplier is a number until the buyer signs the mandate".
+- **Checked in the browser on a copy of prod** (request 3039, a Free
+  workspace): five numbered suppliers and no name in the page or its data on
+  12 buyer pages; two offers asked, one entered by staff with a note naming
+  the supplier, accepted; the email, the bell, the timeline, the journal and
+  the transaction file all said « Fournisseur 2 »; the mandate text carried the
+  number; sending the purchase order was refused; after the buyer signed, the
+  name, its site, the purchase order and the suppliers page appeared, the four
+  other suppliers stayed numbered, and both `buyer_disclosed_at` and
+  `supplier_revealed_at` were set.
+- **And on a copy of the demo** (request 3049, pack flow): the released pack
+  showed numbers, « 1 document joint … consultable dès que vous avez signé le
+  mandat OSI », no file link, and the file's address answered 404.
+- **Not checked:** the supplier's portal page before and after (only the
+  column); the English screens (keys present in both files, not looked at);
+  a manual or in-portal signature path (same function, one path exercised).
+- **Owed with the deploy:** version 2 of the client and supplier terms — the
+  sentence « communiquée … à l'ouverture du Dossier » is no longer true. The
+  corrected text is in `legal-texts/`; publishing it is the owner's call.
+- **Seen in passing, not touched:** the top bar is wider than a 375 px screen
+  on the request page (the page scrolls sideways by ~75 px).
+
 **Acceptance is ON on prod since 2026-12-28** — a data change, not a deploy.
 Owner: "publish the texts in prod for me". Version 1 of `terms_client`,
 `terms_supplier` and `privacy` was written to `legal_version` by a script on

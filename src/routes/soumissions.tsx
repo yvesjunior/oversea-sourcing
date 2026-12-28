@@ -581,6 +581,11 @@ function QuoteList({
         </div>
       ) : (
         <div className="space-y-6">
+          {quotes.some((quote) => quote.supplierHidden) && (
+            <p className="rounded-lg border border-border bg-secondary/40 px-4 py-3 text-xs text-muted-foreground">
+              {t("identity.hiddenNote")}
+            </p>
+          )}
           {[...byRequest.entries()].map(([requestId, list]) => (
             <section key={requestId} className="card-surface p-5">
               <Link

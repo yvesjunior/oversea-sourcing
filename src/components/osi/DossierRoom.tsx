@@ -152,6 +152,9 @@ export function DossierRoom({
             </li>
           ))}
         </ul>
+        {view.supplierHidden && (
+          <p className="mt-3 text-xs text-muted-foreground">{t("identity.roomNote")}</p>
+        )}
         {view.audience === "supplier" && (
           <p className="mt-3 text-xs text-muted-foreground">
             {view.buyerDisclosedAt

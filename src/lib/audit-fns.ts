@@ -42,6 +42,17 @@ const EMPTY: AuditLogData = {
   filters: { organizations: [], actors: [] },
 };
 
+/** Journal entries whose `target` is a supplier's NAME — see the masking in
+ *  `getAuditLogFn`. A new writer that names a supplier there belongs here. */
+const SUPPLIER_TARGET_ACTIONS = new Set([
+  "quote.received",
+  "quote.corrected",
+  "quote.declined",
+  "deal.opened",
+  "supplier.account_created",
+  "supplier.account_attached",
+]);
+
 export const getAuditLogFn = createServerFn({ method: "GET" })
   .inputValidator(
     z.object({
@@ -164,11 +175,48 @@ export const getAuditLogFn = createServerFn({ method: "GET" })
         .map((x) => ({ id: x.id, name: x.name ?? x.id }))
         .sort((a, b) => a.name.localeCompare(b.name));
 
+    // A workspace owner reading their own journal reads suppliers as their
+    // workspace may know them (2026-12-28): the entries about an offer or a
+    // dossier carry the supplier's name as their target, which would be the
+    // shortlist by name, with dates. Staff holding `logging` read it as is.
+    let shownTargets: (string | null)[] = rows.map((row) => row.target);
+    let shownDetails: unknown[] = rows.map((row) => row.detail ?? null);
+    if (forcedOrgId) {
+      const { maskStoredText } = await import("@/server/supplier-identity");
+      const masked = await maskStoredText(
+        forcedOrgId,
+        session.user.locale,
+        rows.map((row) => {
+          const detail = (row.detail ?? {}) as Record<string, unknown>;
+          const request = detail["request"] ?? detail["requestId"];
+          return {
+            requestId: typeof request === "string" ? request : null,
+            params: {
+              supplier: SUPPLIER_TARGET_ACTIONS.has(row.action) ? row.target : null,
+              supplierName: detail["supplier"] ?? null,
+            },
+          };
+        }),
+      );
+      shownTargets = rows.map((row, index) =>
+        SUPPLIER_TARGET_ACTIONS.has(row.action)
+          ? ((masked[index]?.["supplier"] as string | null) ?? null)
+          : row.target,
+      );
+      shownDetails = rows.map((row, index) => {
+        const detail = row.detail as Record<string, unknown> | null;
+        return detail && typeof detail["supplier"] === "string"
+          ? { ...detail, supplier: masked[index]?.["supplierName"] ?? null }
+          : (detail ?? null);
+      });
+    }
+
     return {
-      rows: rows.map((row) => ({
+      rows: rows.map((row, index) => ({
         ...row,
         at: row.at.toISOString(),
-        detail: (row.detail ?? null) as AuditRowView["detail"],
+        target: shownTargets[index] ?? null,
+        detail: shownDetails[index] as AuditRowView["detail"],
       })),
       total: totalRow?.value ?? 0,
       page,

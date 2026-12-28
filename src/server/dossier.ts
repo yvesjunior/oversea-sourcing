@@ -41,7 +41,7 @@ import { specForReading } from "@/server/spec";
 
 /** Who is asking — built by the callers, each from its own guard. */
 export type DossierReader = { userId: string; userName: string } & (
-  | { kind: "workspace"; workspaceId: string; staff: boolean }
+  | { kind: "workspace"; workspaceId: string; staff: boolean; locale?: string | null }
   | { kind: "supplier"; supplierIds: string[] }
   | { kind: "partner"; partnerIds: string[] }
 );
@@ -435,7 +435,20 @@ export async function readDossier(
 ): Promise<DossierView | null> {
   const loaded = await open(reader, dealId);
   if (!loaded) return null;
-  return projectDossier(await full(loaded), loaded.audience);
+  const dossier = await full(loaded);
+  if (loaded.audience.kind === "buyer" && reader.kind === "workspace") {
+    // The buyer reads the supplier through the lens: a number until the
+    // mandate is signed (2026-12-28). Decided here, where the reader is known.
+    const { buyerLens, dealHiddenFrom, dealSupplierName } =
+      await import("@/server/supplier-identity");
+    const lens = await buyerLens(reader.workspaceId, reader.locale, [
+      { requestId: loaded.deal.requestId, supplierId: loaded.deal.supplierId },
+    ]);
+    if (dealHiddenFrom(lens, loaded.deal)) {
+      dossier.deal.supplierAlias = dealSupplierName(lens, loaded.deal);
+    }
+  }
+  return projectDossier(dossier, loaded.audience);
 }
 
 export type DossierSummary = {
@@ -499,6 +512,16 @@ export async function listDossiers(reader: DossierReader): Promise<DossierSummar
   for (const deal of deals) await openParties(deal);
   const parties = await partiesOf(deals.map((deal) => deal.id));
   const kinds = await kindsOf(parties);
+  // A buyer's list names a supplier only once it is revealed (2026-12-28).
+  const identity = await import("@/server/supplier-identity");
+  const lens =
+    reader.kind === "workspace" && !reader.staff
+      ? await identity.buyerLens(
+          reader.workspaceId,
+          reader.locale,
+          deals.map((deal) => ({ requestId: deal.requestId, supplierId: deal.supplierId })),
+        )
+      : null;
   const summaries: DossierSummary[] = [];
   for (const deal of deals) {
     const own = parties.filter((party) => party.dealId === deal.id);
@@ -515,7 +538,11 @@ export async function listDossiers(reader: DossierReader): Promise<DossierSummar
       status: deal.status,
       openedAt: deal.openedAt.toISOString(),
       role,
-      supplierName: known ? deal.supplierName : null,
+      supplierName: !known
+        ? null
+        : audience.kind === "buyer" && lens
+          ? identity.dealSupplierName(lens, deal)
+          : deal.supplierName,
       buyerName:
         audience.kind === "staff"
           ? (own.find((party) => party.role === "buyer")?.name ?? null)

@@ -155,6 +155,9 @@ function Rapport() {
           <h2 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">
             {t("report.resultsSection")}
           </h2>
+          {demande.matches.some((m) => m.supplier.hidden) && (
+            <p className="mt-2 text-xs text-muted-foreground">{t("identity.hiddenNote")}</p>
+          )}
           {demande.matches.length === 0 ? (
             <p className="mt-3 text-sm text-muted-foreground">{t("report.noResults")}</p>
           ) : (

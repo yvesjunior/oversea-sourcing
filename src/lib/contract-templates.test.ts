@@ -22,6 +22,32 @@ const FACTS: TemplateFacts = {
   moq: "1 000 unités",
 };
 
+describe("the mandate, signed before the buyer knows the supplier", () => {
+  const hidden: TemplateFacts = { ...FACTS, supplierName: "Fournisseur 2", supplierHidden: true };
+
+  it.each(["fr", "en"] as const)("never carries the supplier's name (%s)", (locale) => {
+    const facts = locale === "en" ? { ...hidden, supplierName: "Supplier 2" } : hidden;
+    const text = JSON.stringify(renderContract("mandate_osi_client", locale, facts));
+    expect(text).not.toContain("Hy-Lok");
+    expect(text).toContain(facts.supplierName);
+  });
+
+  it("says when the name is given", () => {
+    const fr = JSON.stringify(renderContract("mandate_osi_client", "fr", hidden));
+    expect(fr).toContain("son identité est communiquée au Client");
+    const en = JSON.stringify(
+      renderContract("mandate_osi_client", "en", { ...hidden, supplierName: "Supplier 2" }),
+    );
+    expect(en).toContain("its identity is disclosed to the Client");
+  });
+
+  it("names the supplier, and promises nothing, once it is known", () => {
+    const text = JSON.stringify(renderContract("mandate_osi_client", "fr", FACTS));
+    expect(text).toContain("Hy-Lok Canada");
+    expect(text).not.toContain("son identité est communiquée");
+  });
+});
+
 describe("renderContract", () => {
   it("names both parties in the mandate", () => {
     const doc = renderContract("mandate_osi_client", "fr", FACTS);

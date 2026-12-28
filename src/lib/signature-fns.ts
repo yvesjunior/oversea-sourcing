@@ -53,6 +53,14 @@ export const sendContractFn = createServerFn({ method: "POST" })
       if (!canTransitionContract(contract.status, "sent")) {
         return { ok: false, reason: "not_draft" };
       }
+      // A purchase order names the buyer and the supplier to each other. It
+      // leaves only once the buyer has signed the mandate — the step that
+      // reveals them (2026-12-28). Sending it earlier would be the reveal by
+      // another door.
+      if (contract.type === "purchase_order") {
+        const { dealIsHidden } = await import("@/server/supplier-identity");
+        if (await dealIsHidden(contract.dealId)) return { ok: false, reason: "mandate_first" };
+      }
 
       const parties = await db.query.contractParty.findMany({
         where: eq(schema.contractParty.contractId, contract.id),

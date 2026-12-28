@@ -50,11 +50,38 @@ export const getNotificationsFn = createServerFn({ method: "GET" }).handler(
         ),
     ]);
 
+    // A notification about a workspace's own request names a supplier only
+    // once it is revealed to that workspace (2026-12-28). One addressed to
+    // staff as staff carries no workspace, and is left as written.
+    const params: (Record<string, unknown> | null)[] = rows.map((row) => row.params ?? null);
+    const byWorkspace = new Map<string, number[]>();
+    rows.forEach((row, index) => {
+      if (!row.organizationId || !row.params) return;
+      byWorkspace.set(row.organizationId, [...(byWorkspace.get(row.organizationId) ?? []), index]);
+    });
+    if (byWorkspace.size > 0) {
+      const { maskStoredText } = await import("@/server/supplier-identity");
+      for (const [workspaceId, indexes] of byWorkspace) {
+        const masked = await maskStoredText(
+          workspaceId,
+          session.user.locale,
+          indexes.map((index) => {
+            const own = rows[index]?.params ?? null;
+            const id = own?.["requestId"] ?? own?.["id"];
+            return { requestId: typeof id === "string" ? id : null, params: own };
+          }),
+        );
+        indexes.forEach((index, at) => {
+          params[index] = masked[at] ?? null;
+        });
+      }
+    }
+
     return {
-      items: rows.map((row) => ({
+      items: rows.map((row, index) => ({
         id: row.id,
         type: row.type,
-        params: row.params ?? {},
+        params: (params[index] ?? {}) as NonNullable<typeof row.params>,
         link: row.link,
         read: row.readAt !== null,
         createdAt: row.createdAt.toISOString(),

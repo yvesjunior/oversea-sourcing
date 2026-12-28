@@ -968,11 +968,67 @@ a third party before any choice.
 
 A buyer sees their own workspace's data, plus the suppliers they are **linked
 to** — matched on one of their requests, asked for a quote, on their deal, or a
-party to their contract. OSI staff see everything, but **only while standing in
+party to their contract — and, of those, **by name only once revealed**: until
+the buyer has signed the OSI mandate a supplier is « Fournisseur 2 » (next
+section). OSI staff see everything, but **only while standing in
 the internal workspace**: in any other workspace the same person is an ordinary
 buyer, and the global supplier directory is withheld from them on the server,
 not merely hidden. The two sections below are the tenancy rules that make that
 true.
+
+### A supplier is a number until the buyer signs the mandate (2026-12-28)
+
+Asked by the 7 December meeting: a buyer who reads the shortlist by name can
+write to the supplier and leave OSI out. So a buyer does not read a supplier's
+name before committing to OSI's role.
+
+- **What a buyer reads before the reveal:** « Fournisseur 2 » / "Supplier 2",
+  the country, the verified badge, the scores and the offer's terms.
+  **Withheld:** the name, the website, the source link, the description the
+  research wrote, staff's free-text note on an offer, and every file attached
+  to the offer (the buyer is told how many there are).
+- **The reveal is the buyer's signature on the OSI mandate** of that
+  transaction (`signatureReveals`, `src/lib/supplier-identity.ts`). All three
+  ways of signing end in `syncContractStatus`, which calls `revealOnSignature`:
+  it stamps `deal.supplier_revealed_at`, tells the supplier who the buyer is
+  (`discloseBuyer` — decision D6, moved here from the opening of the dossier)
+  and writes « Mandat signé par le client — identité du fournisseur communiquée
+  au client » on the timeline. Never undone.
+- **Revealed once, named everywhere for that workspace**: the same company on
+  another request of the same workspace is named too. Pretending otherwise
+  would hide nothing.
+- **The number belongs to the request and never changes**
+  (`request_supplier_alias`, handed out in the order suppliers are first shown,
+  the request row locked while it is done). « Fournisseur 2 » in last week's
+  email is « Fournisseur 2 » today, whatever a new search ranks first.
+- **It is done on the server, at read time, in one place.** Every server
+  function that hands a supplier to a buyer goes through `buyerLens`
+  (`src/server/supplier-identity.ts`): the request page and its printable
+  report, the offers page, the Decision Pack, the suppliers page (revealed
+  companies only), the transaction file, contracts, documents and
+  `/api/files`. Text already stored — timeline events, in-app notifications, a
+  workspace owner's journal — is written once with the real name and masked
+  when a buyer reads it (`maskStoredText`). An email cannot be re-read, so the
+  one buyer email that named a supplier (« Une soumission est arrivée ») is
+  written with the number.
+- **The mandate carries the number, the purchase order the name.** The mandate
+  is signed before the reveal, so its text says « Fournisseur retenu :
+  Fournisseur 2 … son identité est communiquée au Client dès que celui-ci a
+  signé le présent mandat ». The purchase order names both sides: a buyer does
+  not see it, and staff cannot send it (`mandate_first`), until the mandate is
+  signed.
+- **Staff are not affected** while standing in the internal workspace. In
+  their own workspace a staff member is a buyer, and reads numbers.
+- **It applies to every existing request**, not only new ones. Migration 0071
+  marks as revealed the dossiers whose mandate the buyer had already signed.
+
+**Known limits.** (1) What a supplier types into an offer's free text, or
+prints on a file staff choose to share on the dossier, is not read by the
+platform: staff's review of the pack is the safeguard. (2) The published
+client and supplier terms (version 1) still say the buyer's identity is given
+to the supplier « à l'ouverture du Dossier »; the sentence is corrected in
+`legal-texts/` and owed in a version 2. (3) A request numbered by an old
+notification rather than by its report can start at 2 — stable, only odd.
 
 ### The platform workspace cannot be deleted
 
@@ -1661,15 +1717,18 @@ never added, a buyer of another workspace: all read "no such dossier".
 | | Parties named | The offer | Documents and threads |
 | --- | --- | --- | --- |
 | **Staff** | everyone | yes | all of them |
-| **Buyer** | OSI, the supplier; a partner by what it does (« Transport — partenaire d'OSI »), not by name | yes | those shared with / including the buyer |
+| **Buyer** | OSI; the supplier — **by its number until the buyer has signed the mandate**, by name after (2026-12-28); a partner by what it does (« Transport — partenaire d'OSI »), not by name | yes | those shared with / including the buyer |
 | **Supplier** | OSI; the buyer **once disclosed**; no partner | its own | those shared with / including it |
 | **Partner** | OSI; the supplier only for an inspection; never the buyer | no — what its kind of work needs (`partner-need.ts`) | those shared with / including it |
 
 - **The buyer's identity is disclosed by a step, not by a join** (decision
   D6). `discloseBuyer` sets `deal.buyer_disclosed_at` and writes a line on
-  the dossier's timeline; the code that opens a deal calls it on purpose.
-  Until then the supplier's page says « Client d'OSI ». A dossier opened
-  before V25 is not disclosed until a staff member presses the button.
+  the dossier's timeline. **Since 2026-12-28 the step is the buyer's signature
+  on the mandate** — the same moment the supplier's name is given to the buyer
+  — and no longer the opening of the dossier: a supplier told who the buyer is
+  before the mandate could simply write to them. Until then the supplier's
+  page says « Client d'OSI ». A staff member can still press the button
+  earlier, on purpose.
 - **A thread states who is in it** (`message_thread.parties`). OSI is in
   every thread and is never listed. Only staff put two sides in one
   conversation; every other side's thread is with OSI alone. A thread a
@@ -3856,6 +3915,7 @@ erDiagram
 | `deal_issue`         | ✅ 2026-11-19 (0066, Phase V · V28) — something not as agreed on a dossier: `kind` (nonconformity · damage · shortfall · delay · other), `description`, `status` (open · resolved · disputed), `raised_by` + name + `raised_by_role` + `raised_by_party_id` (null for OSI — decides who else reads it), `resolution`, `resolved_by` + name, `resolved_at`. A dossier is not closed while one is `open` |
 | `supplier_performance` | ✅ 2026-11-19 (0067, Phase V · V31) — what happened on a CLOSED dossier, as facts about its supplier: one row per closed deal (unique `deal_id`), append-only. `response_hours`, `supplier_steps_planned` / `_late`, `delivered_late`, `satisfaction`, `issues_raised` / `_resolved` / `_disputed`, `closed_at`; `supplier_id` set null with a name snapshot. No score column: KPI #1 derives its adjustment from these rows each time it ranks |
 | `document` (V25 columns) | ✅ 2026-11-19 (0064) — `deal_id`, `shared_with` (jsonb: the parties that may read it — the buyer included only when listed), `version` + `supersedes_id` (a new version is a new row), `label`; kind `dossier`. `deal.buyer_disclosed_at` + `buyer_disclosed_by_name` (0064): decision D6's disclosure, null until the step is taken |
+| `request_supplier_alias` | ✅ 2026-12-28 (0071) — the number a supplier wears on a request while a buyer may not read its name: `request_id`, `supplier_id` (not a foreign key: the number outlives the supplier row), `number`; unique per (request, supplier) and per (request, number). Also `deal.supplier_revealed_at` — set once, by the buyer's signature on the mandate. |
 
 **Not yet built:** `order_milestone` (P7), `payment` (P9), `message_thread`
 (P10), and the supplier satellites (capabilities, certifications, contacts,

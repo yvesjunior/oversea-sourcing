@@ -53,6 +53,14 @@ export type TemplateFacts = {
   buyerName: string;
   osiName: string;
   supplierName: string;
+  /**
+   * The supplier is still a number to the buyer (2026-12-28): `supplierName`
+   * is then « Fournisseur 2 », and the mandate says when the name is given.
+   * Only ever true on the mandate — it is the document signed BEFORE the
+   * reveal; the purchase order is drafted with the real name and is not shown
+   * to the buyer until then.
+   */
+  supplierHidden?: boolean;
   dealTitle: string;
   /** The accepted offer's price — a UNIT price. The RFQ asks the supplier for
    *  « Prix unitaire et devise » and the portal's field carries the same
@@ -133,11 +141,11 @@ function mandateSections(facts: TemplateFacts, locale: TemplateLocale): Contract
       },
       {
         heading: "3. Rôle et limites",
-        body: `OSI agit comme facilitateur. OSI n'est ni le vendeur ni le fabricant des biens visés, ne prend pas possession de la marchandise et ne détient aucun fonds pour le compte du Client. Le contrat commercial est conclu directement entre le Client et ${facts.supplierName}.`,
+        body: `OSI agit comme facilitateur. OSI n'est ni le vendeur ni le fabricant des biens visés, ne prend pas possession de la marchandise et ne détient aucun fonds pour le compte du Client. Le contrat commercial est conclu directement entre le Client et ${facts.supplierHidden ? "le fournisseur retenu" : facts.supplierName}.`,
       },
       {
         heading: "4. Transaction visée",
-        body: `Fournisseur retenu : ${facts.supplierName}. Prix unitaire de la soumission acceptée : ${money}. Quantité : ${orBlank(facts.quantity, locale)}. La valeur de la transaction résulte de ce prix unitaire appliqué à cette quantité. Incoterm : ${orBlank(facts.incoterm, locale)}.`,
+        body: `Fournisseur retenu : ${facts.supplierName}${facts.supplierHidden ? ", ainsi désigné dans les offres présentées au Client ; son identité est communiquée au Client dès que celui-ci a signé le présent mandat" : ""}. Prix unitaire de la soumission acceptée : ${money}. Quantité : ${orBlank(facts.quantity, locale)}. La valeur de la transaction résulte de ce prix unitaire appliqué à cette quantité. Incoterm : ${orBlank(facts.incoterm, locale)}.`,
       },
       {
         heading: "5. Obligations du Client",
@@ -164,11 +172,11 @@ function mandateSections(facts: TemplateFacts, locale: TemplateLocale): Contract
     },
     {
       heading: "3. Role and limits",
-      body: `OSI acts as a facilitator. OSI is neither the seller nor the manufacturer of the goods concerned, takes no possession of the goods, and holds no funds on the Client's behalf. The commercial contract is concluded directly between the Client and ${facts.supplierName}.`,
+      body: `OSI acts as a facilitator. OSI is neither the seller nor the manufacturer of the goods concerned, takes no possession of the goods, and holds no funds on the Client's behalf. The commercial contract is concluded directly between the Client and ${facts.supplierHidden ? "the selected supplier" : facts.supplierName}.`,
     },
     {
       heading: "4. Transaction covered",
-      body: `Selected supplier: ${facts.supplierName}. Unit price of the accepted quotation: ${money}. Quantity: ${orBlank(facts.quantity, locale)}. The value of the transaction results from this unit price applied to that quantity. Incoterm: ${orBlank(facts.incoterm, locale)}.`,
+      body: `Selected supplier: ${facts.supplierName}${facts.supplierHidden ? ", as designated in the offers presented to the Client; its identity is disclosed to the Client as soon as the Client has signed this mandate" : ""}. Unit price of the accepted quotation: ${money}. Quantity: ${orBlank(facts.quantity, locale)}. The value of the transaction results from this unit price applied to that quantity. Incoterm: ${orBlank(facts.incoterm, locale)}.`,
     },
     {
       heading: "5. Client obligations",

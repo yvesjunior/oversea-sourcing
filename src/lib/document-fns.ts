@@ -111,7 +111,18 @@ export const getDocumentsFn = createServerFn({ method: "GET" }).handler(
               .where(eq(schema.dealParty.organizationId, caller.workspaceId))
           ).map((party) => party.id),
         );
+    // An offer's file is the supplier by name: not listed to the buyer
+    // before that supplier is revealed to their workspace (2026-12-28).
+    const hiddenQuotes = crossAccount
+      ? new Set<string>()
+      : await (
+          await import("@/server/supplier-identity")
+        ).hiddenQuoteIds(
+          caller.workspaceId,
+          rows.map((row) => row.document.quoteId).filter((id): id is string => id !== null),
+        );
     const shown = rows.filter((row) => {
+      if (row.document.quoteId !== null && hiddenQuotes.has(row.document.quoteId)) return false;
       if (
         !crossAccount &&
         row.document.dealId !== null &&

@@ -179,6 +179,13 @@ export type FullDossier = {
     openedAt: string;
     requestId: string | null;
     buyerDisclosedAt: string | null;
+    /**
+     * What the BUYER reads in place of the supplier's name — « Fournisseur 2 »
+     * — while the supplier is hidden from their workspace (2026-12-28: until
+     * the buyer has signed the mandate). Null or absent = named. Set by the
+     * server for a buyer's read only; it changes nothing for anyone else.
+     */
+    supplierAlias?: string | null;
     /** The buyer's reception (V30) — null until they have confirmed it. */
     review?: { satisfaction: number; comment: string | null; reviewedAt: string } | null;
   };
@@ -323,6 +330,9 @@ export type DossierView = {
    * to the supplier, and when. Absent for the buyer and for a partner.
    */
   buyerDisclosedAt?: string | null;
+  /** THE BUYER ONLY — true while the supplier is still a number to them: the
+   *  page says the name comes with the signature of the mandate. */
+  supplierHidden?: boolean;
   documents: DocumentView[];
   threads: ThreadView[];
   milestones: MilestoneView[];
@@ -378,8 +388,12 @@ export function partyFor(
   const isPartner = party.partnerKind !== null;
   switch (audience.kind) {
     case "buyer":
-      // The supplier by name; a partner by what it does.
-      return view(isPartner ? null : party.name);
+      // A partner by what it does. The supplier by name — once the buyer has
+      // signed the mandate; by its number until then (2026-12-28).
+      if (isPartner) return view(null);
+      return view(
+        party.role === "supplier" ? (dossier.deal.supplierAlias ?? party.name) : party.name,
+      );
     case "supplier":
       if (isPartner) return null;
       // The buyer: named only once disclosed (decision D6).
@@ -482,6 +496,7 @@ export function projectDossier(full: FullDossier, audience: DossierAudience): Do
     ...(audience.kind === "staff" || audience.kind === "supplier"
       ? { buyerDisclosedAt: full.deal.buyerDisclosedAt }
       : {}),
+    ...(audience.kind === "buyer" ? { supplierHidden: !!full.deal.supplierAlias } : {}),
     issues: (full.issues ?? [])
       .filter((issue) => maySeeIssue(audience, issue))
       .sort((a, b) => b.createdAt.localeCompare(a.createdAt))

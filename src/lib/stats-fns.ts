@@ -304,6 +304,7 @@ export const getRecentActivityFn = createServerFn({ method: "GET" }).handler(
           id: schema.dealEvent.id,
           type: schema.dealEvent.type,
           dealId: schema.dealEvent.dealId,
+          requestId: schema.deal.requestId,
           title: schema.deal.title,
           message: schema.dealEvent.message,
           at: schema.dealEvent.createdAt,
@@ -330,23 +331,36 @@ export const getRecentActivityFn = createServerFn({ method: "GET" }).handler(
         .limit(LIMIT),
     ]);
 
+    // A workspace's own feed names a supplier only once it is revealed
+    // (2026-12-28); staff reading every workspace read names.
+    const stored = [...requestEvents, ...dealEvents].map((row) => ({
+      requestId: row.requestId,
+      params: eventParams(row.message) as Record<string, unknown>,
+    }));
+    const shown = seesAll
+      ? stored.map((row) => row.params)
+      : await (
+          await import("@/server/supplier-identity")
+        ).maskStoredText(caller.workspaceId, caller.locale, stored);
+    const paramsAt = (index: number) => (shown[index] ?? {}) as ReturnType<typeof eventParams>;
+
     return [
-      ...requestEvents.map((row) => ({
+      ...requestEvents.map((row, index) => ({
         id: row.id,
         type: row.type,
         subject: `#${row.requestId}`,
         link: `/demandes/${row.requestId}`,
         at: row.at.toISOString(),
-        params: eventParams(row.message),
+        params: paramsAt(index),
       })),
-      ...dealEvents.map((row) => ({
+      ...dealEvents.map((row, index) => ({
         id: row.id,
         type: row.type,
         subject: row.title,
         // The dossier's own page since V25.
         link: `/dossiers/${row.dealId}`,
         at: row.at.toISOString(),
-        params: eventParams(row.message),
+        params: paramsAt(requestEvents.length + index),
       })),
       ...contractRows.map((row) => ({
         id: row.id,

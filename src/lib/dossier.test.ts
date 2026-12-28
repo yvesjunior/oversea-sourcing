@@ -321,6 +321,37 @@ describe("the buyer's identity", () => {
   });
 });
 
+describe("the supplier's identity", () => {
+  const hidden = (): FullDossier => {
+    const full = dossier(null);
+    return { ...full, deal: { ...full.deal, supplierAlias: "Fournisseur 2" } };
+  };
+
+  it("is a number to the buyer until the mandate is signed", () => {
+    const before = projectDossier(hidden(), buyer);
+    expect(names(before)[SUPPLIER]).toBe("Fournisseur 2");
+    expect(before.supplierHidden).toBe(true);
+    // Not anywhere on the page: a party list is not the only place a name
+    // can sit.
+    expect(JSON.stringify(before)).not.toContain("Changzhou Huari");
+
+    const after = projectDossier(dossier(), buyer);
+    expect(names(after)[SUPPLIER]).toBe("Changzhou Huari");
+    expect(after.supplierHidden).toBe(false);
+  });
+
+  it("stays a name for staff and for the supplier itself", () => {
+    expect(names(projectDossier(hidden(), staff))[SUPPLIER]).toBe("Changzhou Huari");
+    expect(names(projectDossier(hidden(), supplier))[SUPPLIER]).toBe("Changzhou Huari");
+  });
+
+  it("is told to nobody but the buyer as a state", () => {
+    expect("supplierHidden" in projectDossier(hidden(), staff)).toBe(false);
+    expect("supplierHidden" in projectDossier(hidden(), supplier)).toBe(false);
+    expect("supplierHidden" in projectDossier(hidden(), carrier)).toBe(false);
+  });
+});
+
 // "Uploading a new version keeps the old one readable."
 describe("document versions", () => {
   const v1 = doc("spec-v1", [BUYER, SUPPLIER], { createdAt: "2026-11-19T10:00:00.000Z" });

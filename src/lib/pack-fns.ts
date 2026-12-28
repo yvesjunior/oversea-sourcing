@@ -333,6 +333,9 @@ export type BuyerPackData = BuyerPackView & {
   /** False while the request is being solicited again: the pack on screen is
    *  no longer the current one and nothing in it can be accepted. */
   current: boolean;
+  /** Files attached to an offer whose supplier the reader may not know yet,
+   *  by quote id: how many there are. They open once the mandate is signed. */
+  lockedDocuments: Record<string, number>;
 };
 
 /**
@@ -375,8 +378,56 @@ export const getRequestPackFn = createServerFn({ method: "GET" })
     const view = await loadReleasedPackForRequest(data.requestId);
     if (!view) return null;
     const quoteIds = view.pack.items.map((item) => item.quoteId).filter((id): id is string => !!id);
+    // The owning workspace reads the pack through the lens (2026-12-28): each
+    // offer is « Fournisseur n » in the order shown, and its files are
+    // counted, not handed over, until the buyer has signed the mandate.
+    // Staff previewing a buyer's pack read it as it was built.
+    let lockedDocuments: Record<string, number> = {};
+    if (isOwn && quoteIds.length > 0) {
+      const { inArray } = await import("drizzle-orm");
+      const { buyerLens } = await import("@/server/supplier-identity");
+      const suppliers = new Map(
+        (
+          await db
+            .select({ id: schema.quote.id, supplierId: schema.quote.supplierId })
+            .from(schema.quote)
+            .where(inArray(schema.quote.id, quoteIds))
+        ).map((row) => [row.id, row.supplierId]),
+      );
+      const refOf = (quoteId: string | null) => ({
+        requestId: data.requestId,
+        supplierId: quoteId ? (suppliers.get(quoteId) ?? null) : null,
+      });
+      const lens = await buyerLens(
+        workspaceId,
+        session.user.locale,
+        view.pack.items.map((item) => refOf(item.quoteId)),
+      );
+      const documents = { ...view.documents };
+      view.pack = {
+        ...view.pack,
+        items: view.pack.items.map((item) => {
+          const ref = refOf(item.quoteId);
+          if (!lens.hidden(ref.supplierId)) return item;
+          if (item.quoteId) {
+            lockedDocuments[item.quoteId] = documents[item.quoteId]?.length ?? 0;
+            delete documents[item.quoteId];
+          }
+          return {
+            ...item,
+            offer: { ...item.offer, supplierName: lens.name(ref, item.offer.supplierName) },
+            supplierHidden: true,
+          };
+        }),
+      };
+      view.documents = documents;
+    }
+    lockedDocuments = Object.fromEntries(
+      Object.entries(lockedDocuments).filter(([, count]) => count > 0),
+    );
     return {
       ...view,
+      lockedDocuments,
       preview: !isOwn,
       offers: await packOfferStates(quoteIds),
       // Committing the company to a supplier is a `buyer` seat's act — never

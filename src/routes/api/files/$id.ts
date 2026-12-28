@@ -83,6 +83,18 @@ export const Route = createFileRoute("/api/files/$id")({
             if (quoted.some((q) => packFlow.has(q.requestId) && !disclosed.has(q.quoteId))) {
               return Response.json({ error: "not found" }, { status: 404 });
             }
+            // …and, on either flow, not before the supplier is revealed to
+            // this workspace (2026-12-28): a quotation carries the company's
+            // name and letterhead, so it is the name by another door. The
+            // buyer is told a file exists; it opens once the mandate is signed.
+            const { hiddenQuoteIds } = await import("@/server/supplier-identity");
+            const hidden = await hiddenQuoteIds(
+              workspaceId,
+              quoted.map((q) => q.quoteId),
+            );
+            if (quoted.some((q) => hidden.has(q.quoteId))) {
+              return Response.json({ error: "not found" }, { status: 404 });
+            }
           }
         }
 

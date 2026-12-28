@@ -315,6 +315,10 @@ describe("every API route asks who is calling", () => {
       );
     }
     // And what leaves is the projection, never the whole dossier.
-    expect(dossier).toContain("return projectDossier(await full(loaded), loaded.audience);");
+    // (The whole dossier is built first because the buyer's read sets the
+    // supplier's alias on it before projecting — 2026-12-28.)
+    expect(dossier).toContain("const dossier = await full(loaded);");
+    expect(dossier).toContain("return projectDossier(dossier, loaded.audience);");
+    expect(dossier.match(/await full\(loaded\)/g)).toHaveLength(1);
   });
 });

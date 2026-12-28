@@ -43,6 +43,7 @@ async function workspaceReader(write = false): Promise<DossierReader | null> {
     userName: caller.userName,
     workspaceId: caller.workspaceId,
     staff: await effectiveHasPermission(session, "deals"),
+    locale: caller.locale,
   };
 }
 

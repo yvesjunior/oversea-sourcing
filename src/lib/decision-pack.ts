@@ -207,6 +207,9 @@ export type PackItemView = {
   fit: number | null;
   /** The offer's validity had already lapsed when the round closed. */
   validityExpired: boolean;
+  /** THE BUYER ONLY — the supplier is still a number to them: `offer.
+   *  supplierName` is « Fournisseur 2 » and its files are locked. */
+  supplierHidden?: boolean;
   /**
    * STAFF ONLY — the ranking's factors and notes. Absent for the buyer, and
    * not out of tidiness: every factor is scored AGAINST THE OTHER RANKED

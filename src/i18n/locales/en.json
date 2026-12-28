@@ -647,6 +647,7 @@
     "rfq_suppliers_told": "Suppliers told the request for quotation closed: {{count}}",
     "rfq_outcome_told": "Suppliers told the outcome of their offer: {{count}}",
     "buyer_disclosed": "Client’s identity disclosed to the supplier",
+    "supplier_revealed": "Mandate signed by the client — supplier’s identity disclosed to the client",
     "party_added": "An OSI partner joined the dossier",
     "milestone_production_started": "Production started",
     "milestone_production_finished": "Production finished",
@@ -1476,6 +1477,7 @@
       "external_party": "This party signs off-platform.",
       "not_your_party": "You are not this party.",
       "not_draft": "This contract is no longer a draft.",
+      "mandate_first": "The purchase order names the client and the supplier to each other: it leaves only once the client has signed the mandate.",
       "not_pending": "This party is no longer awaiting signature.",
       "not_found": "Not found."
     },
@@ -1766,6 +1768,13 @@
       "automatic": "Automatic release: a pack goes to the client when its window closes, without review. Only rounds closed with no offer, and packs created before the setting changed, arrive here."
     },
     "tabQueue": "Queue"
+  },
+  "identity": {
+    "hiddenNote": "Suppliers are shown by number. Their name, website and documents are disclosed to you as soon as you have signed the OSI mandate for the transaction.",
+    "afterMandate": "Name disclosed after the mandate",
+    "roomNote": "The supplier is shown by its number: its name is disclosed to you as soon as you have signed the OSI mandate, on the Contracts page.",
+    "lockedFiles_one": "{{count}} document attached by this supplier — available as soon as you have signed the OSI mandate.",
+    "lockedFiles_other": "{{count}} documents attached by this supplier — available as soon as you have signed the OSI mandate."
   },
   "packView": {
     "kicker": "Decision Pack — request #{{id}}",

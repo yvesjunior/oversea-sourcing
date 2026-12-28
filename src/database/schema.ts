@@ -1553,6 +1553,36 @@ export const ROUND_CLOSE_REASONS = ["target_reached", "deadline", "early", "with
 export type RoundCloseReason = (typeof ROUND_CLOSE_REASONS)[number];
 
 /**
+ * The NUMBER a supplier wears on a request, for its buyer (2026-12-28).
+ *
+ * A buyer reads « Fournisseur 2 » until the mandate is signed, and the number
+ * must not move: the report, the pack, an email sent last week and the
+ * mandate itself all say « Fournisseur 2 » and must mean the same company.
+ * `match` cannot hold it (matching is delete-then-insert) and neither can
+ * `quote` (a supplier is numbered before it is asked), so it has its own row,
+ * written once by `aliasNumbers` (src/server/supplier-identity.ts) the first
+ * time the pair is shown, and never updated.
+ *
+ * `supplier_id` is NOT a foreign key on purpose: a supplier merged or deleted
+ * must not free its number for another company on the same request.
+ */
+export const requestSupplierAlias = pgTable(
+  "request_supplier_alias",
+  {
+    requestId: text("request_id")
+      .notNull()
+      .references(() => request.id, { onDelete: "cascade" }),
+    supplierId: text("supplier_id").notNull(),
+    number: integer("number").notNull(),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.requestId, table.supplierId] }),
+    uniqueIndex("request_supplier_alias_number_uq").on(table.requestId, table.number),
+  ],
+);
+
+/**
  * One round of solicitation for a request (Phase V · V06, 2026-11-14).
  *
  * A round is a BATCH and a CLOCK: the RFQs that left together, and the single
@@ -2242,6 +2272,18 @@ export const deal = pgTable(
      */
     buyerDisclosedAt: timestamp("buyer_disclosed_at"),
     buyerDisclosedByName: text("buyer_disclosed_by_name"),
+    /**
+     * When the SUPPLIER's identity was revealed to the buyer (2026-12-28).
+     *
+     * Until then the buyer reads « Fournisseur 2 »: no name, no website, no
+     * offer file. The reveal happens when the buyer's signature lands on the
+     * OSI mandate of this dossier — `revealIdentities` in
+     * src/server/supplier-identity.ts, called by the one function every
+     * signing path goes through — and it discloses the buyer to the supplier
+     * in the same step. Null = still hidden. Never reset: nobody un-learns a
+     * name.
+     */
+    supplierRevealedAt: timestamp("supplier_revealed_at"),
 
     // ── closure, in two hands (owner 2026-08-29) ─────────────────────────
     // The BUYER reviews — confirms reception and says how it went. Then

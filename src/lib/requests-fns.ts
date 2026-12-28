@@ -204,6 +204,9 @@ export type MatchView = {
     website: string | null;
     /** Page the research agent read this supplier from (provenance). */
     sourceRef: string | null;
+    /** The reader may not know who this is yet: `name` is « Fournisseur 2 »
+     *  and the description, the site and the source are withheld. */
+    hidden: boolean;
   };
 };
 
@@ -860,6 +863,29 @@ export const getRequestDetailFn = createServerFn({ method: "GET" })
     );
     const shownMatches = isOwn && !ownerSeesMatches(flow) ? [] : matches;
 
+    // The owning workspace reads suppliers through the lens (2026-12-28): a
+    // number, the country and the score — no name, no description, no site,
+    // no source — until its buyer has signed the mandate. Staff reading from
+    // the internal workspace read the shortlist as it is.
+    const identity = await import("@/server/supplier-identity");
+    const lens = isOwn
+      ? await identity.buyerLens(
+          workspaceId,
+          session.user.locale,
+          shownMatches.map((m) => ({ requestId: row.id, supplierId: m.supplierId })),
+        )
+      : null;
+    const shownEvents = lens
+      ? await identity.maskStoredText(
+          workspaceId,
+          session.user.locale,
+          events.map((event) => {
+            const params = eventParams(event.message);
+            return { requestId: row.id, params };
+          }),
+        )
+      : null;
+
     const matchesCreated = [...events].reverse().find((event) => event.type === "matches.created");
     let suppliersAnalyzed: number | null = null;
     if (matchesCreated?.message) {
@@ -972,10 +998,12 @@ export const getRequestDetailFn = createServerFn({ method: "GET" })
         proposals: proposals.get(message.id) ?? [],
         createdAt: message.createdAt.toISOString(),
       })),
-      events: events.map((event) => ({
+      events: events.map((event, index) => ({
         id: event.id,
         type: event.type,
-        params: eventParams(event.message),
+        params: shownEvents
+          ? ((shownEvents[index] ?? {}) as ReturnType<typeof eventParams>)
+          : eventParams(event.message),
         createdAt: event.createdAt.toISOString(),
       })),
       attachments,
@@ -1000,14 +1028,26 @@ export const getRequestDetailFn = createServerFn({ method: "GET" })
         confidenceScore: m.confidenceScore,
         riskLevel: m.riskLevel,
         status: m.status,
-        supplier: {
-          id: m.supplierId,
-          name: m.supplierName,
-          descriptor: m.supplierDescriptor,
-          countryCode: m.supplierCountry,
-          website: m.supplierWebsite,
-          sourceRef: m.supplierSourceRef,
-        },
+        supplier:
+          lens && lens.hidden(m.supplierId)
+            ? {
+                id: m.supplierId,
+                name: lens.name({ requestId: row.id, supplierId: m.supplierId }, m.supplierName),
+                descriptor: null,
+                countryCode: m.supplierCountry,
+                website: null,
+                sourceRef: null,
+                hidden: true,
+              }
+            : {
+                id: m.supplierId,
+                name: m.supplierName,
+                descriptor: m.supplierDescriptor,
+                countryCode: m.supplierCountry,
+                website: m.supplierWebsite,
+                sourceRef: m.supplierSourceRef,
+                hidden: false,
+              },
       })),
       suppliersAnalyzed,
       canEdit: isOwn,

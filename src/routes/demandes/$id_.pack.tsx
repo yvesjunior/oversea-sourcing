@@ -175,6 +175,7 @@ function Offer({
   item,
   shown,
   documents,
+  locked,
   state,
   actions,
   rates,
@@ -183,6 +184,9 @@ function Offer({
   /** Every offer on this page — what this one is compared with. */
   shown: PackOfferSnapshot[];
   documents: PackDocument[];
+  /** Files of this offer the reader may not open yet: the supplier is still
+   *  a number to them. Zero when there is none, or once revealed. */
+  locked: number;
   /** Where the offer stands now — the pack is frozen, this is not. */
   state: PackOfferState;
   /** The buttons, when this reader may act and the pack is current. */
@@ -380,6 +384,13 @@ function Offer({
         )}
       </div>
 
+      {locked > 0 && (
+        <p className="mt-5 flex items-start gap-2 text-sm text-muted-foreground print:hidden">
+          <FileText className="mt-0.5 size-4 shrink-0" />
+          <span>{t("identity.lockedFiles", { count: locked })}</span>
+        </p>
+      )}
+
       {documents.length > 0 && (
         <div className="mt-5 print:hidden">
           <h3 className="text-sm font-semibold">{t("packView.documentsTitle")}</h3>
@@ -483,6 +494,12 @@ function DecisionPackPage() {
         </p>
       )}
 
+      {pack.items.some((item) => item.supplierHidden) && (
+        <p className="rounded-xl border border-border bg-secondary/40 p-4 text-sm text-muted-foreground">
+          {t("identity.hiddenNote")}
+        </p>
+      )}
+
       <ol className="space-y-4">
         {pack.items.map((item) => (
           <Offer
@@ -490,6 +507,7 @@ function DecisionPackPage() {
             item={item}
             shown={pack.items.map((other) => other.offer)}
             documents={item.quoteId ? (data.documents[item.quoteId] ?? []) : []}
+            locked={item.quoteId ? (data.lockedDocuments[item.quoteId] ?? 0) : 0}
             rates={pack.fxRates}
             state={stateOf(item)}
             actions={

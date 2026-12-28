@@ -647,6 +647,7 @@
     "rfq_suppliers_told": "Fournisseurs informés de la clôture de l’appel d’offres : {{count}}",
     "rfq_outcome_told": "Fournisseurs informés de la suite donnée à leur offre : {{count}}",
     "buyer_disclosed": "Identité du client communiquée au fournisseur",
+    "supplier_revealed": "Mandat signé par le client — identité du fournisseur communiquée au client",
     "party_added": "Un partenaire d’OSI a rejoint le dossier",
     "milestone_production_started": "Production démarrée",
     "milestone_production_finished": "Production terminée",
@@ -1476,6 +1477,7 @@
       "external_party": "Cette partie signe hors plateforme.",
       "not_your_party": "Vous n'êtes pas cette partie.",
       "not_draft": "Ce contrat n'est plus un brouillon.",
+      "mandate_first": "Le bon de commande nomme le client et le fournisseur l’un à l’autre : il ne part qu’une fois le mandat signé par le client.",
       "not_pending": "Cette partie n'attend plus de signature.",
       "not_found": "Introuvable."
     },
@@ -1766,6 +1768,13 @@
       "automatic": "Envoi automatique : un pack part chez le client à la fermeture de sa fenêtre, sans revue. N'arrivent ici que les tours fermés sans offre et les packs créés avant le changement de réglage."
     },
     "tabQueue": "File d'attente"
+  },
+  "identity": {
+    "hiddenNote": "Les fournisseurs sont désignés par un numéro. Leur nom, leur site et leurs documents vous sont communiqués dès que vous avez signé le mandat OSI de la transaction.",
+    "afterMandate": "Nom communiqué après le mandat",
+    "roomNote": "Le fournisseur est désigné par son numéro : son nom vous est communiqué dès que vous avez signé le mandat OSI, à la page Contrats.",
+    "lockedFiles_one": "{{count}} document joint par ce fournisseur — consultable dès que vous avez signé le mandat OSI.",
+    "lockedFiles_other": "{{count}} documents joints par ce fournisseur — consultables dès que vous avez signé le mandat OSI."
   },
   "packView": {
     "kicker": "Decision Pack — demande #{{id}}",

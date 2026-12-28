@@ -27,6 +27,9 @@ export type QuoteView = {
   organizationName: string;
   supplierId: string | null;
   supplierName: string;
+  /** Set on a buyer's list while the supplier is still a number to them:
+   *  `supplierName` is then « Fournisseur 2 » and `notes` is withheld. */
+  supplierHidden?: boolean;
   status: QuoteStatus;
   amountCents: number | null;
   currency: string | null;
@@ -394,6 +397,39 @@ export const requestQuotesFn = createServerFn({ method: "POST" })
 
 /** Every quote in the caller's workspace, newest request first. Staff see
  *  their own workspace here too — the global ops view is a separate surface. */
+/**
+ * A workspace's own offers, as its buyer may read them (2026-12-28): the
+ * supplier is a number until the mandate is signed, and staff's free-text
+ * remark on the offer — which names people and companies — is withheld with
+ * the name. Numbers are handed out in the order the offers were asked for.
+ */
+async function throughBuyerLens(
+  workspaceId: string,
+  locale: string,
+  views: QuoteView[],
+): Promise<QuoteView[]> {
+  const { buyerLens } = await import("@/server/supplier-identity");
+  const asked = [...views].sort((a, b) => a.requestedAt.localeCompare(b.requestedAt));
+  const lens = await buyerLens(
+    workspaceId,
+    locale,
+    asked.map((view) => ({ requestId: view.requestId, supplierId: view.supplierId })),
+  );
+  return views.map((view) =>
+    lens.hidden(view.supplierId)
+      ? {
+          ...view,
+          supplierName: lens.name(
+            { requestId: view.requestId, supplierId: view.supplierId },
+            view.supplierName,
+          ),
+          supplierHidden: true,
+          notes: null,
+        }
+      : view,
+  );
+}
+
 export const getMyQuotesFn = createServerFn({ method: "GET" }).handler(
   async (): Promise<QuoteListResult> => {
     const [
@@ -435,10 +471,14 @@ export const getMyQuotesFn = createServerFn({ method: "GET" }).handler(
     // Decision Pack (`ownerSeesQuotes`).
     const { packFlowRequestIds } = await import("@/server/request-flow");
     const packFlow = await packFlowRequestIds(rows.map((r) => r.quote.requestId));
-    const quotes = await withEnrichments(
-      rows
-        .filter((r) => !packFlow.has(r.quote.requestId))
-        .map((r) => toView(r.quote, r.title, r.workspaceName)),
+    const quotes = await throughBuyerLens(
+      caller.workspaceId,
+      caller.locale,
+      await withEnrichments(
+        rows
+          .filter((r) => !packFlow.has(r.quote.requestId))
+          .map((r) => toView(r.quote, r.title, r.workspaceName)),
+      ),
     );
     return {
       quotes,
@@ -604,7 +644,11 @@ export const getQuotesForRequestFn = createServerFn({ method: "GET" })
       )
       .orderBy(asc(schema.quote.requestedAt));
 
-    return withEnrichments(rows.map((r) => toView(r.quote, r.title, r.workspaceName)));
+    return throughBuyerLens(
+      caller.workspaceId,
+      caller.locale,
+      await withEnrichments(rows.map((r) => toView(r.quote, r.title, r.workspaceName))),
+    );
   });
 
 /** Why an offer was not recorded — typed, so the form can say which. */
@@ -930,6 +974,16 @@ export const recordQuoteFn = createServerFn({ method: "POST" })
     // shortlist a line at a time.
     if (request?.createdBy && !onPackFlow) {
       const { notifyUser } = await import("@/server/notify");
+      // The email cannot be re-read through the lens later, so it is written
+      // with what the buyer may know NOW: the number, unless this supplier is
+      // already revealed to their workspace (2026-12-28). The in-app row keeps
+      // the name and is masked when it is read.
+      const { buyerLens } = await import("@/server/supplier-identity");
+      const ref = { requestId: quote.requestId, supplierId: quote.supplierId };
+      const shown = (await buyerLens(quote.organizationId, "fr", [ref])).nameBoth(
+        ref,
+        quote.supplierName,
+      );
       await notifyUser({
         userId: request.createdBy,
         organizationId: quote.organizationId,
@@ -937,10 +991,10 @@ export const recordQuoteFn = createServerFn({ method: "POST" })
         params: { supplier: quote.supplierName, id: quote.requestId },
         link: `/soumissions`,
         email: {
-          subjectFr: `Une soumission est arrivée — ${quote.supplierName}`,
-          subjectEn: `A quote has arrived — ${quote.supplierName}`,
-          bodyFr: `${quote.supplierName} a répondu à votre demande #${quote.requestId}. Comparez les offres reçues dans OSI.`,
-          bodyEn: `${quote.supplierName} answered your request #${quote.requestId}. Compare the offers you have received in OSI.`,
+          subjectFr: `Une soumission est arrivée — ${shown.fr}`,
+          subjectEn: `A quote has arrived — ${shown.en}`,
+          bodyFr: `${shown.fr} a répondu à votre demande #${quote.requestId}. Comparez les offres reçues dans OSI.`,
+          bodyEn: `${shown.en} answered your request #${quote.requestId}. Compare the offers you have received in OSI.`,
         },
       });
     }
@@ -1231,7 +1285,7 @@ export const acceptQuoteFn = createServerFn({ method: "POST" })
             supplierId: quote.supplierId,
             // Snapshots — the dossier must stay readable without them.
             supplierName: quote.supplierName,
-            title: request?.title ?? quote.supplierName,
+            title: request?.title ?? "—",
             status: "open",
             amountCents: quote.amountCents,
             currency: quote.currency,
@@ -1298,8 +1352,10 @@ export const acceptQuoteFn = createServerFn({ method: "POST" })
       // the supplier's page of the dossier names the buyer. Done as its own
       // step, on purpose — the name appears because this line ran, not
       // because some query happened to join the workspace table.
-      const { discloseBuyer } = await import("@/server/dossier");
-      await discloseBuyer(dealId, null);
+      // The two sides are NOT named to each other here any more
+      // (2026-12-28): the supplier learns who the buyer is, and the buyer who
+      // the supplier is, when the buyer signs the mandate —
+      // `revealIdentities`, src/server/supplier-identity.ts.
 
       // Tell the suppliers (V17): the one retained, and each one that was
       // not — that it was not, and nothing else. After the commit and never

@@ -41,6 +41,12 @@ export async function syncContractStatus(contractId: string): Promise<string> {
       updatedAt: new Date(),
     })
     .where(eq(schema.contract.id, contractId));
+  // Every signing path ends here, which makes it the one place where the
+  // buyer's signature on the mandate can reveal the two sides to each other
+  // (2026-12-28). Idempotent: a second signature on the same mandate does
+  // nothing more.
+  const { revealOnSignature } = await import("@/server/supplier-identity");
+  await revealOnSignature(contractId);
   return status;
 }
 
