@@ -43,6 +43,24 @@ tracked to delivery** — with the PDF report available throughout.
 files with it.** `main` and prod are level, bar the commit that records this.
 No migration. Detail in "A destroyed workspace takes its files with it" below.
 
+**Acceptance is ON on prod since 2026-12-28** — a data change, not a deploy.
+Owner: "publish the texts in prod for me". Version 1 of `terms_client`,
+`terms_supplier` and `privacy` was written to `legal_version` by a script on
+the VM, under the owner's account and with the note « Première publication,
+faite par script à la demande du propriétaire » — this session cannot sign in
+on prod, so the editor was not used; the script wrote what `publishVersion`
+writes (the three rows, floor 1, three `legal.published` audit entries) and
+refuses to run twice. Backup first (`osi-20261228-143347.sql.gz`, 31 M,
+`gzip -t` passed), and the script rehearsed on a copy of it, where the three
+pages and `/signup` were looked at in the browser. Read on
+https://osi-solutions.com afterwards: the three pages show « Version 1 · en
+vigueur depuis le 28 déc. 2026 » in French and English, `/signup` lists the
+client terms and the privacy policy, the cookies page and the legal notice
+still read « Version provisoire, non publiée », no error in `web`'s log.
+**Not done on prod: an actual sign-up or acceptance.** The ten non-staff
+accounts will be stopped at their next visit. Detail in "Legal pages,
+read-and-accept, and the editor in the dashboard" below.
+
 **Deploy #58 verification** — backup first (`osi-20261228-142642.sql.gz`, 31 M,
 `gzip -t` passed; uploads archive 85 B, not opened). Nothing in progress on
 prod at that moment: 26 requests, all `report_ready`, no pg-boss job `created`,
@@ -2529,12 +2547,22 @@ were looked at on `/signup` and on two legal pages only.
 
 **Open — owner or counsel.**
 
-1. **The texts.** All five built-in texts are placeholders except the cookies
-   page, which describes the four cookies actually set. The real ones come
-   from OSI's counsel and are pasted into the editor. **Nothing is asked of
-   anyone until a first version is published, and a published version cannot
-   be withdrawn** — publishing a placeholder would make every tester accept a
-   placeholder.
+1. **The texts.** ~~All five built-in texts are placeholders except the cookies
+   page.~~ **Version 1 of the two terms and the privacy policy is published on
+   prod (2026-12-28)**, drafted in this session from how the product works,
+   in French and English. **They have not been read by OSI's counsel.**
+   Choices in them that are the owner's or counsel's to confirm: a liability
+   cap of the greater of twelve months' payments or CAD 500 (a flat CAD 500
+   for suppliers); a twelve-month non-circumvention clause in both terms;
+   thirty days' notice before reducing a paid plan; professional use, with a
+   clause that leaves consumer-law rights intact; French prevails; Québec law
+   and the courts of Montréal. They name « OSI Solutions, entreprise établie
+   au Québec (Canada) » — the legal form, enterprise number, address and the
+   server's location were not known and are to be added in a version 2, which
+   need not ask anyone to accept again. The privacy policy states six years
+   for an archived workspace, and nothing purges one yet. The cookies page
+   (real text) and the legal notice (placeholder) are unpublished. **A
+   published version cannot be withdrawn**, only replaced.
 2. **Existing accounts** are stopped at their next visit once a document they
    owe is published. That includes the testers on prod.
 3. **The gate is at the route level.** A server function called directly by an

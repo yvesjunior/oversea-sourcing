@@ -938,10 +938,15 @@ Each acceptance and each publication is also in the audit trail
 deleting a user deletes the proof; whether that is right is a question for
 counsel, not decided.
 
-**Open, 2026-12-28.** The built-in texts are placeholders: the real ones come
-from OSI's counsel and are pasted into the editor. Until the owner publishes
-them, production asks nothing of anyone. A partner's person accepts the
-privacy policy only — there is no partner contract here yet.
+**Published on prod, 2026-12-28.** Version 1 of the client terms, the supplier
+terms and the privacy policy is in force: every new account reads and accepts
+what it owes, and every existing account is stopped at its next visit. The
+texts were drafted from how the product works, **not by OSI's counsel**, and
+name the company as « OSI Solutions, entreprise établie au Québec (Canada) »
+— no legal form, enterprise number or address yet. The cookies page and the
+legal notice are still unpublished (the legal notice is a placeholder). A
+partner's person accepts the privacy policy only — there is no partner
+contract here yet.
 
 ### The cookie notice, and the fonts (2026-12-28)
 
