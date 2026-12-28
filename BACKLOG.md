@@ -94,10 +94,17 @@ neither seen by the buyer nor sent by staff before it. Detail in the README,
   and the new sentences, in French, and the client page in English; two
   `legal.published` audit entries. **Not looked at:** the acceptance page a
   signed-in account is sent to.
-- **Still owed: version 2 of the privacy policy.** Its section on who receives
-  what carries the same sentence (« communiquée au fournisseur retenu à
-  l'ouverture du dossier »). Corrected in `legal-texts/`, not published — the
-  owner was asked about the two terms only.
+- **Version 2 of the privacy policy — PUBLISHED on prod 2026-12-28**, at the
+  owner's request, same method (backup `osi-20261228-154336.sql.gz`, rehearsal
+  on a copy, script under his account). One sentence changed, in its section on
+  who receives what: the buyer's identity goes to the selected supplier when
+  the buyer signs the mandate, and the supplier's to the buyer at the same
+  moment. Floor 2; `legal_acceptance` still held 0 rows. Read afterwards:
+  `/legal/confidentialite` shows « Version 2 » and the new sentence in French
+  and in English; one `legal.published` audit entry. Prod now carries the two
+  terms and the privacy policy at version 2, the cookies page and the legal
+  notice at version 1. **Still owed in a later version:** the company's legal
+  form, registration number, address and the server's location.
 - **Seen in passing, not touched:** the top bar is wider than a 375 px screen
   on the request page (the page scrolls sideways by ~75 px).
 
