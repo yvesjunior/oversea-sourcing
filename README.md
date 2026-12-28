@@ -943,8 +943,9 @@ terms and the privacy policy is in force: every new account reads and accepts
 what it owes, and every existing account is stopped at its next visit. The
 texts were drafted from how the product works, **not by OSI's counsel**, and
 name the company as « OSI Solutions, entreprise établie au Québec (Canada) »
-— no legal form, enterprise number or address yet. The cookies page and the
-legal notice are still unpublished (the legal notice is a placeholder). A
+— no legal form, enterprise number or address yet. The cookies page and a
+short legal notice (operator, contact address, hosting — same company wording,
+same gaps) were published the same day; nobody accepts those two. A
 partner's person accepts the privacy policy only — there is no partner
 contract here yet.
 
@@ -1892,6 +1893,10 @@ by default**: whether a signature given in the platform by an *external*
 party is sufficient evidence is a legal question, to be put to counsel with
 the money circuit. Shipping the code switched nothing on.
 
+**On on prod since 2026-12-28**, by the owner's decision ("Switch all on").
+The legal question above has not been put to counsel; staff can still record
+a countersigned PDF, and the switch is the way back.
+
 - **Both ways stay, permanently.** With the setting on, a supplier that has
   an account signs in the portal; staff can still record a countersigned PDF
   for one that has no account or prefers paper (`recordManualSignatureFn`,
@@ -1956,6 +1961,12 @@ the owner can switch it on from `/interne/parametres`. The default is still
 `off`: deploying the code switches nothing on, and before switching it on
 `rfq.reply_to` must be a mailbox someone reads. A request already on the pack
 flow stays on it if the switch goes back to `off`.
+
+**On on prod since 2026-12-28**, by the owner's decision ("Switch all on"),
+with `rfq.reply_to` set to contact@osi-solutions.com so that a batch can
+leave. On prod only the internal plan includes quotes today (four
+workspaces): a request from a free or trial workspace still ends at the
+report. The code default stays `off`, so a fresh database starts without it.
 
 What is already true on the pack flow, and tested as the owning workspace:
 
