@@ -75,7 +75,15 @@ function under(prefix: string, pathname: string): boolean {
 /** Pages an external session may open besides its surface: the ones that deal
  *  with the account itself. `/` is NOT among them — the landing's loader reads
  *  buyer data, and an external session has no business on a buyer's page. */
-const EXTERNAL_OPEN_PATHS = ["/login", "/mot-de-passe-oublie", "/reinitialiser", "/2fa"];
+const EXTERNAL_OPEN_PATHS = [
+  "/login",
+  "/mot-de-passe-oublie",
+  "/reinitialiser",
+  "/2fa",
+  // The page that asks an account to accept the legal documents it owes
+  // (2026-12-28): a supplier's or a partner's person accepts terms too.
+  "/acceptation",
+];
 
 /**
  * May an external session of this kind open this path?
@@ -90,6 +98,8 @@ export function externalMayOpen(pathname: string, kind: ExternalAccountType): bo
   return (
     under(SURFACE[kind], pathname) ||
     pathname.startsWith("/api/") ||
+    // The legal documents: public pages, open to everyone.
+    pathname.startsWith("/legal/") ||
     EXTERNAL_OPEN_PATHS.includes(pathname)
   );
 }

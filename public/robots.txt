@@ -1,14 +1,14 @@
-User-agent: Googlebot
-Allow: /
-
-User-agent: Bingbot
-Allow: /
-
-User-agent: Twitterbot
-Allow: /
-
-User-agent: facebookexternalhit
-Allow: /
-
+# The public pages are open to every crawler. Everything else is the product:
+# it sits behind a sign-in and has nothing to index.
 User-agent: *
-Allow: /
+Allow: /$
+Allow: /signup
+Allow: /login
+Allow: /legal/
+Allow: /assets/
+Allow: /landing/
+Allow: /favicon.ico
+Allow: /sitemap.xml
+Disallow: /
+
+Sitemap: https://osi-solutions.com/sitemap.xml

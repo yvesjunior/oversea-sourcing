@@ -61,10 +61,16 @@ export const redeemRfqInvitationFn = createServerFn({ method: "POST" })
       token: tokenSchema,
       name: z.string().trim().max(120).default(""),
       password: z.string().max(200).default(""),
+      // `terms_client@3,privacy@1` — see `encodeAcceptances` (src/lib/legal.ts).
+      legalAccepted: z.string().max(200).default(""),
+      legalRead: z.boolean().default(false),
     }),
   )
   .handler(async ({ data }): Promise<RedeemResult | { ok: false; reason: "limited" }> => {
     if (!(await allowed())) return { ok: false, reason: "limited" };
-    const { redeemInvitation } = await import("@/server/portal-invitations");
-    return redeemInvitation(data);
+    const [{ redeemInvitation }, { getRequest }] = await Promise.all([
+      import("@/server/portal-invitations"),
+      import("@tanstack/react-start/server"),
+    ]);
+    return redeemInvitation({ ...data, headers: getRequest().headers });
   });

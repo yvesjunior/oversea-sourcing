@@ -27,7 +27,8 @@
     "logging": "Logging",
     "sources": "Data sources",
     "deals": "Decision Packs",
-    "partners": "Partners"
+    "partners": "Partners",
+    "legalDocuments": "Legal documents"
   },
   "platformRoles": {
     "owner": "Platform owner",
@@ -1204,7 +1205,9 @@
     "dossier.issue_raised": "Discrepancy reported on a dossier",
     "dossier.issue_settled": "Discrepancy settled on a dossier",
     "dossier.reception_confirmed": "Reception confirmed by the client",
-    "dossier.closed": "Dossier closed"
+    "dossier.closed": "Dossier closed",
+    "legal.accepted": "Legal documents accepted",
+    "legal.published": "Legal document published"
   },
   "twofa": {
     "title": "Two-step verification",
@@ -2142,7 +2145,8 @@
       "no_supplier": "This request for quotation is not attached to a supplier record. Please answer by email.",
       "weak_password": "The password is too short.",
       "name_required": "Please enter your name.",
-      "limited": "Too many attempts. Please wait a few minutes."
+      "limited": "Too many attempts. Please wait a few minutes.",
+      "terms_required": "Read and accept the documents to create your account. If they have just been updated, read them again."
     }
   },
   "funnel": {
@@ -2356,7 +2360,8 @@
       "conflict": "This address is already used by another account.",
       "weak_password": "The password is too short.",
       "name_required": "Please enter your name.",
-      "limited": "Too many attempts. Please wait a few minutes."
+      "limited": "Too many attempts. Please wait a few minutes.",
+      "terms_required": "Read and accept the documents to create your account. If they have just been updated, read them again."
     }
   },
   "room": {
@@ -2728,5 +2733,107 @@
     "footer": {
       "tagline": "Industrial import-export"
     }
+  },
+  "notFound": {
+    "title": "Page not found",
+    "text": "The page you are looking for does not exist or has been moved.",
+    "home": "Back to home"
+  },
+  "legal": {
+    "footerLabel": "Legal information",
+    "links": {
+      "terms_client": "Terms",
+      "terms_supplier": "Supplier terms",
+      "privacy": "Privacy",
+      "cookies": "Cookies",
+      "legal_notice": "Legal notice"
+    },
+    "version": "Version {{version}}",
+    "versionSince": "Version {{version}} · in effect since {{date}}",
+    "unpublished": "Provisional version, not published",
+    "cookieNotice": {
+      "label": "Cookie notice",
+      "text": "This site uses only the cookies it needs to work: sign-in, language and theme. No advertising or audience measurement cookie.",
+      "more": "Learn more",
+      "dismiss": "Got it"
+    },
+    "accept": {
+      "title": "Documents to read and accept",
+      "read": "Read",
+      "readAgain": "Read again",
+      "checkbox": "I have read and I accept {{documents}}.",
+      "readFirst": "Open each document and read it to the end to be able to tick the box.",
+      "scrollHint": "Scroll to the end of the document.",
+      "endReached": "You have reached the end of the document.",
+      "markRead": "I have read this document",
+      "required": "Read and accept the documents to create your account.",
+      "outdated": "The documents have been updated. Please read and accept them again."
+    },
+    "gate": {
+      "title": "Before you continue",
+      "text": "To use OSI, please read and accept the documents below. You can find them at any time at the bottom of every page.",
+      "submit": "Accept and continue",
+      "signOut": "Sign out"
+    }
+  },
+  "legalAdmin": {
+    "title": "Legal documents",
+    "subtitle": "The texts of the site’s legal pages, in French and English. A text is prepared as a draft, then published as a new numbered version. A published version is never edited: any correction is a new version.",
+    "documents": {
+      "terms_client": "Service contract — client",
+      "terms_supplier": "Service contract — supplier",
+      "privacy": "Privacy policy",
+      "cookies": "Cookies",
+      "legal_notice": "Legal notice"
+    },
+    "audience": {
+      "terms_client": "Read and accepted by buyers when they create their account.",
+      "terms_supplier": "Read and accepted by suppliers when they create their account.",
+      "privacy": "Read and accepted by every account — buyers, suppliers and partners — when it is created.",
+      "cookies": "An information page. Nobody has to accept it.",
+      "legal_notice": "An information page. Nobody has to accept it."
+    },
+    "neverPublished": "Not published",
+    "draftBadge": "Draft",
+    "onPage": "Version {{version}} online since {{date}}",
+    "builtIn": "Never published: the page shows the built-in provisional text, and nobody is asked to accept it.",
+    "acceptedBy_one": "accepted by {{count}} account",
+    "acceptedBy_other": "accepted by {{count}} accounts",
+    "draftSince": "Draft saved on {{date}} by {{name}}",
+    "viewPage": "View the page",
+    "language": "Language of the text",
+    "languages": {
+      "fr": "French",
+      "en": "English"
+    },
+    "titleLabel": "Title",
+    "bodyLabel": "Text",
+    "formatHint": "Formatting: “# Title”, “## Section”, “### Sub-section”; a line starting with “-” or “1.” for a list; **bold**. An empty line separates two paragraphs.",
+    "preview": "Preview",
+    "saveDraft": "Save draft",
+    "discardDraft": "Discard changes",
+    "publish": "Publish version {{version}}…",
+    "incomplete": "The title and the text must be filled in both languages to publish.",
+    "draftSaved": "Draft saved. Nothing has changed on the site.",
+    "draftDiscarded": "Changes discarded.",
+    "published": "Version {{version}} published. It is online.",
+    "refused": {
+      "forbidden": "Reserved for people allowed to change the platform settings.",
+      "empty": "The title and the text must be filled in both languages.",
+      "conflict": "Someone else has just published this document. Reload the page before publishing."
+    },
+    "history": "Published versions",
+    "historyLine": "published on {{date}} by {{name}}",
+    "askedAgain": "acceptance asked",
+    "confirmTitle": "Publish “{{document}}”, version {{version}}?",
+    "confirmText": "The text replaces the public page’s at once. A published version can no longer be edited or withdrawn.",
+    "firstVersion": "First publication: from now on, every new account concerned must read and accept this document, and existing accounts must do so at their next visit.",
+    "askAgain": "Ask users to accept again",
+    "askAgainOn": "Every account concerned must read and accept this version at its next visit, before it can continue.",
+    "askAgainOff": "Accounts that accepted the previous version are not interrupted. New accounts accept this version.",
+    "noteLabel": "What changes (optional)",
+    "notePlaceholder": "E.g. typo fixed in article 4",
+    "cancel": "Cancel",
+    "confirm": "Publish"
   }
 }

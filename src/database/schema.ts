@@ -1094,6 +1094,104 @@ export const platformSetting = pgTable("platform_setting", {
   updatedAt: timestamp("updated_at").notNull().defaultNow(),
 });
 
+// ── legal documents (2026-12-28) ─────────────────────────────────────────
+
+/**
+ * A PUBLISHED version of a legal document — the client terms, the supplier
+ * terms, the privacy policy, the cookie page, the legal notice.
+ *
+ * Staff write these from the dashboard (/interne/documents-legaux). A row is
+ * never edited after it is written: a change is a new row with the next
+ * number, so what a person accepted on a given day can always be shown again.
+ * A document with no row has never been published: its page shows the
+ * built-in provisional text (`src/lib/legal-content.ts`) and nobody is asked
+ * to accept it.
+ */
+export const legalVersion = pgTable(
+  "legal_version",
+  {
+    id: text("id").primaryKey(),
+    /** A key of `LEGAL_DOCUMENTS` (src/lib/legal.ts). */
+    documentKey: text("document_key").notNull(),
+    /** 1, 2, 3… per document. */
+    version: integer("version").notNull(),
+    titleFr: text("title_fr").notNull(),
+    titleEn: text("title_en").notNull(),
+    bodyFr: text("body_fr").notNull(),
+    bodyEn: text("body_en").notNull(),
+    /**
+     * The oldest version whose acceptance still counts. Equal to `version`
+     * when staff ticked "ask users to accept again" (and always for the first
+     * version); otherwise carried over from the previous row — a corrected
+     * typo does not send every account back to the acceptance page.
+     */
+    acceptanceFloor: integer("acceptance_floor").notNull(),
+    /** What changed, in staff's words — shown in the history. */
+    note: text("note"),
+    publishedAt: timestamp("published_at").notNull().defaultNow(),
+    /** Tombstone pair — who published must outlive the account. */
+    publishedById: text("published_by_id"),
+    publishedByName: text("published_by_name"),
+  },
+  (table) => [
+    uniqueIndex("legal_version_document_version_uq").on(table.documentKey, table.version),
+  ],
+);
+
+/** The text being worked on, one per document — saved without publishing, so
+ *  a long text can be written over several sittings and in two languages. */
+export const legalDraft = pgTable("legal_draft", {
+  documentKey: text("document_key").primaryKey(),
+  titleFr: text("title_fr").notNull(),
+  titleEn: text("title_en").notNull(),
+  bodyFr: text("body_fr").notNull(),
+  bodyEn: text("body_en").notNull(),
+  updatedAt: timestamp("updated_at").notNull().defaultNow(),
+  updatedById: text("updated_by_id"),
+  updatedByName: text("updated_by_name"),
+});
+
+/**
+ * Who accepted which document, in which version.
+ *
+ * One row per account, document and version: the proof that the text shown at
+ * sign-up — or on the acceptance page, for an account that arrived another
+ * way or when a version changed — was displayed and accepted.
+ *
+ * `user_id` CASCADES: the proof goes with the account. Whether an acceptance
+ * must outlive a deleted account is a question for counsel, not settled here.
+ */
+export const legalAcceptance = pgTable(
+  "legal_acceptance",
+  {
+    id: text("id").primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    documentKey: text("document_key").notNull(),
+    /** The version that was displayed — a `legal_version.version`. */
+    version: integer("version").notNull(),
+    /** The language the document was displayed in. */
+    locale: text("locale").notNull(),
+    /** Where the act happened: a sign-up form, or the acceptance page. */
+    source: text("source").$type<"signup" | "gate">().notNull(),
+    /** The page reported that the text was scrolled to its end before the
+     *  box could be ticked. Reported by the browser, so evidence of what the
+     *  interface required, not proof of reading. */
+    readToEnd: boolean("read_to_end").notNull().default(false),
+    ipAddress: text("ip_address"),
+    userAgent: text("user_agent"),
+    acceptedAt: timestamp("accepted_at").notNull().defaultNow(),
+  },
+  (table) => [
+    uniqueIndex("legal_acceptance_user_document_version_uq").on(
+      table.userId,
+      table.documentKey,
+      table.version,
+    ),
+  ],
+);
+
 export const auditLog = pgTable(
   "audit_log",
   {

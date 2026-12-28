@@ -27,7 +27,8 @@
     "logging": "Logging",
     "sources": "Sources de données",
     "deals": "Decision Packs",
-    "partners": "Partenaires"
+    "partners": "Partenaires",
+    "legalDocuments": "Documents légaux"
   },
   "platformRoles": {
     "owner": "Propriétaire plateforme",
@@ -1204,7 +1205,9 @@
     "dossier.issue_raised": "Écart signalé sur un dossier",
     "dossier.issue_settled": "Écart réglé sur un dossier",
     "dossier.reception_confirmed": "Réception confirmée par le client",
-    "dossier.closed": "Dossier clos"
+    "dossier.closed": "Dossier clos",
+    "legal.accepted": "Documents légaux acceptés",
+    "legal.published": "Document légal publié"
   },
   "twofa": {
     "title": "Vérification en deux étapes",
@@ -2142,7 +2145,8 @@
       "no_supplier": "Cet appel d’offres n’est rattaché à aucune fiche fournisseur. Répondez par courriel.",
       "weak_password": "Le mot de passe est trop court.",
       "name_required": "Indiquez votre nom.",
-      "limited": "Trop de tentatives. Merci de patienter quelques minutes."
+      "limited": "Trop de tentatives. Merci de patienter quelques minutes.",
+      "terms_required": "Lisez et acceptez les documents pour créer votre compte. S’ils viennent d’être mis à jour, relisez-les."
     }
   },
   "funnel": {
@@ -2356,7 +2360,8 @@
       "conflict": "Cette adresse est déjà utilisée par un autre compte.",
       "weak_password": "Le mot de passe est trop court.",
       "name_required": "Indiquez votre nom.",
-      "limited": "Trop de tentatives. Merci de patienter quelques minutes."
+      "limited": "Trop de tentatives. Merci de patienter quelques minutes.",
+      "terms_required": "Lisez et acceptez les documents pour créer votre compte. S’ils viennent d’être mis à jour, relisez-les."
     }
   },
   "room": {
@@ -2728,5 +2733,107 @@
     "footer": {
       "tagline": "Import-export industriel"
     }
+  },
+  "notFound": {
+    "title": "Page introuvable",
+    "text": "La page que vous recherchez n’existe pas ou a été déplacée.",
+    "home": "Retour à l’accueil"
+  },
+  "legal": {
+    "footerLabel": "Informations légales",
+    "links": {
+      "terms_client": "Conditions",
+      "terms_supplier": "Conditions fournisseur",
+      "privacy": "Confidentialité",
+      "cookies": "Témoins",
+      "legal_notice": "Mentions légales"
+    },
+    "version": "Version {{version}}",
+    "versionSince": "Version {{version}} · en vigueur depuis le {{date}}",
+    "unpublished": "Version provisoire, non publiée",
+    "cookieNotice": {
+      "label": "Avis sur les témoins",
+      "text": "Ce site n’utilise que les témoins nécessaires à son fonctionnement : connexion, langue et thème. Aucun témoin de publicité ni de mesure d’audience.",
+      "more": "En savoir plus",
+      "dismiss": "J’ai compris"
+    },
+    "accept": {
+      "title": "Documents à lire et à accepter",
+      "read": "Lire",
+      "readAgain": "Relire",
+      "checkbox": "J’ai lu et j’accepte {{documents}}.",
+      "readFirst": "Ouvrez chaque document et lisez-le jusqu’à la fin pour pouvoir cocher la case.",
+      "scrollHint": "Faites défiler jusqu’à la fin du document.",
+      "endReached": "Vous avez atteint la fin du document.",
+      "markRead": "J’ai lu ce document",
+      "required": "Lisez et acceptez les documents pour créer votre compte.",
+      "outdated": "Les documents ont été mis à jour. Relisez-les et acceptez-les de nouveau."
+    },
+    "gate": {
+      "title": "Avant de continuer",
+      "text": "Pour utiliser OSI, lisez et acceptez les documents ci-dessous. Vous les retrouverez à tout moment au bas de chaque page.",
+      "submit": "Accepter et continuer",
+      "signOut": "Se déconnecter"
+    }
+  },
+  "legalAdmin": {
+    "title": "Documents légaux",
+    "subtitle": "Les textes des pages légales du site, en français et en anglais. Un texte se prépare en brouillon, puis se publie comme une nouvelle version numérotée. Une version publiée ne se modifie plus : toute correction est une nouvelle version.",
+    "documents": {
+      "terms_client": "Contrat de service — client",
+      "terms_supplier": "Contrat de service — fournisseur",
+      "privacy": "Politique de confidentialité",
+      "cookies": "Témoins (cookies)",
+      "legal_notice": "Mentions légales"
+    },
+    "audience": {
+      "terms_client": "Lu et accepté par les acheteurs à la création de leur compte.",
+      "terms_supplier": "Lu et accepté par les fournisseurs à la création de leur compte.",
+      "privacy": "Lue et acceptée par tous les comptes — acheteurs, fournisseurs et partenaires — à la création de leur compte.",
+      "cookies": "Page d’information. Personne n’a à l’accepter.",
+      "legal_notice": "Page d’information. Personne n’a à l’accepter."
+    },
+    "neverPublished": "Non publié",
+    "draftBadge": "Brouillon",
+    "onPage": "Version {{version}} en ligne depuis le {{date}}",
+    "builtIn": "Jamais publié : la page affiche le texte provisoire intégré, et personne n’est invité à l’accepter.",
+    "acceptedBy_one": "acceptée par {{count}} compte",
+    "acceptedBy_other": "acceptée par {{count}} comptes",
+    "draftSince": "Brouillon enregistré le {{date}} par {{name}}",
+    "viewPage": "Voir la page",
+    "language": "Langue du texte",
+    "languages": {
+      "fr": "Français",
+      "en": "Anglais"
+    },
+    "titleLabel": "Titre",
+    "bodyLabel": "Texte",
+    "formatHint": "Mise en forme : « # Titre », « ## Section », « ### Sous-section » ; une ligne qui commence par « - » ou « 1. » pour une liste ; **gras**. Une ligne vide sépare deux paragraphes.",
+    "preview": "Aperçu",
+    "saveDraft": "Enregistrer le brouillon",
+    "discardDraft": "Abandonner les modifications",
+    "publish": "Publier la version {{version}}…",
+    "incomplete": "Le titre et le texte doivent être remplis dans les deux langues pour publier.",
+    "draftSaved": "Brouillon enregistré. Rien n’a changé sur le site.",
+    "draftDiscarded": "Modifications abandonnées.",
+    "published": "Version {{version}} publiée. Elle est en ligne.",
+    "refused": {
+      "forbidden": "Action réservée aux personnes autorisées à modifier les paramètres de la plateforme.",
+      "empty": "Le titre et le texte doivent être remplis dans les deux langues.",
+      "conflict": "Une autre personne vient de publier ce document. Rechargez la page avant de publier."
+    },
+    "history": "Versions publiées",
+    "historyLine": "publiée le {{date}} par {{name}}",
+    "askedAgain": "acceptation demandée",
+    "confirmTitle": "Publier « {{document}} », version {{version}} ?",
+    "confirmText": "Le texte remplace immédiatement celui de la page publique. Une version publiée ne peut plus être modifiée ni retirée.",
+    "firstVersion": "Première publication : à partir de maintenant, chaque nouveau compte concerné devra lire et accepter ce document, et les comptes existants devront le faire à leur prochaine visite.",
+    "askAgain": "Demander aux utilisateurs d’accepter à nouveau",
+    "askAgainOn": "Tous les comptes concernés devront lire et accepter cette version à leur prochaine visite, avant de pouvoir continuer.",
+    "askAgainOff": "Les comptes qui ont accepté la version précédente ne seront pas interrompus. Les nouveaux comptes accepteront cette version.",
+    "noteLabel": "Ce qui change (facultatif)",
+    "notePlaceholder": "Ex. : correction d’une faute à l’article 4",
+    "cancel": "Annuler",
+    "confirm": "Publier"
   }
 }

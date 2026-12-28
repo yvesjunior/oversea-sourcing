@@ -27,6 +27,7 @@ import {
 } from "@/lib/portal-invitation";
 import { logAudit } from "@/server/audit";
 import { createExternalAccount } from "@/server/auth";
+import { acceptanceGivenAtSignup, recordAcceptances } from "@/server/legal";
 import { sendMail } from "@/server/mail";
 import { hashToken } from "@/server/portal-invitations";
 
@@ -194,7 +195,15 @@ export type RedeemPartnerResult =
   | { ok: true; outcome: "created" | "attached"; email: string }
   | {
       ok: false;
-      reason: "unknown" | "expired" | "used" | "conflict" | "weak_password" | "name_required";
+      reason:
+        | "unknown"
+        | "expired"
+        | "used"
+        | "conflict"
+        | "weak_password"
+        | "name_required"
+        /** The form did not send the acceptance of the documents owed. */
+        | "terms_required";
     };
 
 /**
@@ -205,6 +214,11 @@ export async function redeemPartnerInvitation(input: {
   token: string;
   name: string;
   password: string;
+  /** What the form's reader read and accepted (2026-12-28) — only asked of,
+   *  and only recorded for, a NEW account. */
+  legalAccepted: string;
+  legalRead: boolean;
+  headers: Headers;
 }): Promise<RedeemPartnerResult> {
   return db.transaction(async (tx): Promise<RedeemPartnerResult> => {
     const [invitation] = await tx
@@ -237,12 +251,17 @@ export async function redeemPartnerInvitation(input: {
     } else {
       const name = input.name.trim();
       if (name.length < 2) return { ok: false, reason: "name_required" };
+      // Read and accept: no account without the acceptance of what a
+      // partner's person owes, at the versions published now.
+      const owed = await acceptanceGivenAtSignup("partner", input.legalAccepted);
+      if (!owed) return { ok: false, reason: "terms_required" };
+      const locale = partner.locale === "en" ? "en" : "fr";
       const created = await createExternalAccount({
         email: invitation.email,
         name,
         password: input.password,
         accountType: "partner",
-        locale: partner.locale === "en" ? "en" : "fr",
+        locale,
       });
       if (!created.ok) {
         return {
@@ -252,6 +271,15 @@ export async function redeemPartnerInvitation(input: {
       }
       userId = created.userId;
       userName = name;
+      await recordAcceptances({
+        userId,
+        userName,
+        refs: owed,
+        locale,
+        source: "signup",
+        readToEnd: input.legalRead,
+        headers: input.headers,
+      });
     }
 
     await tx

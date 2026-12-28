@@ -3,7 +3,10 @@ import { useRouterState } from "@tanstack/react-router";
 import type { SessionData } from "@/lib/session-fns";
 import type { Design } from "@/lib/themes";
 import { isExternalSurfacePath, isPartnerHubPath } from "@/lib/account-types";
+import { isUnknownAddress } from "@/lib/auth-guard";
+import { ACCEPTANCE_PATH } from "@/lib/legal";
 import { AppSidebar } from "./AppSidebar";
+import { LegalFooter } from "./LegalFooter";
 import { PortalShell } from "./PortalShell";
 import { TopBar } from "./TopBar";
 
@@ -19,6 +22,16 @@ export function AppShell({
   children: ReactNode;
 }) {
   const pathname = useRouterState({ select: (r) => r.location.pathname });
+  const notFound = useRouterState({
+    select: (r) => isUnknownAddress(r.matches),
+  });
+
+  // Pages with a frame of their own (2026-12-28): the legal documents and the
+  // acceptance page look the same to a visitor, a buyer and a supplier, and
+  // an address that is no page is not shown inside the product.
+  if (notFound || pathname.startsWith("/legal/") || pathname === ACCEPTANCE_PATH) {
+    return <>{children}</>;
+  }
 
   // The external accounts' surfaces have their own shell (V03, V23): the
   // sidebar below is the buyer's and staff's, and none of it is theirs.
@@ -38,8 +51,9 @@ export function AppShell({
   // Auth pages render without the app chrome (no sidebar, no topbar).
   if (BARE_ROUTES.some((p) => pathname.startsWith(p))) {
     return (
-      <div className="flex min-h-screen w-full items-center justify-center bg-background px-4 py-10">
-        {children}
+      <div className="flex min-h-screen w-full flex-col bg-background">
+        <div className="flex flex-1 items-center justify-center px-4 py-10">{children}</div>
+        <LegalFooter />
       </div>
     );
   }
@@ -56,6 +70,7 @@ export function AppShell({
         <main className="flex min-w-0 flex-1 flex-col px-5 pb-8 pt-2 sm:px-8 print:p-0">
           {children}
         </main>
+        <LegalFooter />
       </div>
     </div>
   );

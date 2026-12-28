@@ -11,6 +11,7 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as R2faRouteImport } from './routes/2fa'
+import { Route as AcceptationRouteImport } from './routes/acceptation'
 import { Route as AnalysesRouteImport } from './routes/analyses'
 import { Route as DocumentsRouteImport } from './routes/documents'
 import { Route as FournisseursRouteImport } from './routes/fournisseurs'
@@ -33,6 +34,7 @@ import { Route as DemandesIndexRouteImport } from './routes/demandes/index'
 import { Route as DemandesIdRouteImport } from './routes/demandes/$id'
 import { Route as DossiersIdRouteImport } from './routes/dossiers/$id'
 import { Route as InterneClientsRouteImport } from './routes/interne/clients'
+import { Route as InterneDocumentsLegauxRouteImport } from './routes/interne/documents-legaux'
 import { Route as InterneFinanceRouteImport } from './routes/interne/finance'
 import { Route as InterneLoggingRouteImport } from './routes/interne/logging'
 import { Route as InternePacksRouteImport } from './routes/interne/packs'
@@ -43,6 +45,7 @@ import { Route as InterneSourcesRouteImport } from './routes/interne/sources'
 import { Route as InterneUtilisateursRouteImport } from './routes/interne/utilisateurs'
 import { Route as InterneVerificationRouteImport } from './routes/interne/verification'
 import { Route as InvitationIdRouteImport } from './routes/invitation.$id'
+import { Route as LegalSlugRouteImport } from './routes/legal/$slug'
 import { Route as PartenairesIndexRouteImport } from './routes/partenaires/index'
 import { Route as PortailIndexRouteImport } from './routes/portail/index'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
@@ -70,6 +73,11 @@ const IndexRoute = IndexRouteImport.update({
 const R2faRoute = R2faRouteImport.update({
   id: '/2fa',
   path: '/2fa',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AcceptationRoute = AcceptationRouteImport.update({
+  id: '/acceptation',
+  path: '/acceptation',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AnalysesRoute = AnalysesRouteImport.update({
@@ -182,6 +190,11 @@ const InterneClientsRoute = InterneClientsRouteImport.update({
   path: '/interne/clients',
   getParentRoute: () => rootRouteImport,
 } as any)
+const InterneDocumentsLegauxRoute = InterneDocumentsLegauxRouteImport.update({
+  id: '/interne/documents-legaux',
+  path: '/interne/documents-legaux',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const InterneFinanceRoute = InterneFinanceRouteImport.update({
   id: '/interne/finance',
   path: '/interne/finance',
@@ -230,6 +243,11 @@ const InterneVerificationRoute = InterneVerificationRouteImport.update({
 const InvitationIdRoute = InvitationIdRouteImport.update({
   id: '/invitation/$id',
   path: '/invitation/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LegalSlugRoute = LegalSlugRouteImport.update({
+  id: '/legal/$slug',
+  path: '/legal/$slug',
   getParentRoute: () => rootRouteImport,
 } as any)
 const PartenairesIndexRoute = PartenairesIndexRouteImport.update({
@@ -329,6 +347,7 @@ const ApiPortalFileIdRoute = ApiPortalFileIdRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/2fa': typeof R2faRoute
+  '/acceptation': typeof AcceptationRoute
   '/analyses': typeof AnalysesRoute
   '/documents': typeof DocumentsRoute
   '/fournisseurs': typeof FournisseursRoute
@@ -349,6 +368,7 @@ export interface FileRoutesByFullPath {
   '/demandes/$id': typeof DemandesIdRoute
   '/dossiers/$id': typeof DossiersIdRoute
   '/interne/clients': typeof InterneClientsRoute
+  '/interne/documents-legaux': typeof InterneDocumentsLegauxRoute
   '/interne/finance': typeof InterneFinanceRoute
   '/interne/logging': typeof InterneLoggingRoute
   '/interne/packs': typeof InternePacksRoute
@@ -359,6 +379,7 @@ export interface FileRoutesByFullPath {
   '/interne/utilisateurs': typeof InterneUtilisateursRoute
   '/interne/verification': typeof InterneVerificationRoute
   '/invitation/$id': typeof InvitationIdRoute
+  '/legal/$slug': typeof LegalSlugRoute
   '/contrats/': typeof ContratsIndexRoute
   '/demandes/': typeof DemandesIndexRoute
   '/partenaires/': typeof PartenairesIndexRoute
@@ -383,6 +404,7 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/2fa': typeof R2faRoute
+  '/acceptation': typeof AcceptationRoute
   '/analyses': typeof AnalysesRoute
   '/documents': typeof DocumentsRoute
   '/fournisseurs': typeof FournisseursRoute
@@ -403,6 +425,7 @@ export interface FileRoutesByTo {
   '/demandes/$id': typeof DemandesIdRoute
   '/dossiers/$id': typeof DossiersIdRoute
   '/interne/clients': typeof InterneClientsRoute
+  '/interne/documents-legaux': typeof InterneDocumentsLegauxRoute
   '/interne/finance': typeof InterneFinanceRoute
   '/interne/logging': typeof InterneLoggingRoute
   '/interne/packs': typeof InternePacksRoute
@@ -413,6 +436,7 @@ export interface FileRoutesByTo {
   '/interne/utilisateurs': typeof InterneUtilisateursRoute
   '/interne/verification': typeof InterneVerificationRoute
   '/invitation/$id': typeof InvitationIdRoute
+  '/legal/$slug': typeof LegalSlugRoute
   '/contrats': typeof ContratsIndexRoute
   '/demandes': typeof DemandesIndexRoute
   '/partenaires': typeof PartenairesIndexRoute
@@ -438,6 +462,7 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/2fa': typeof R2faRoute
+  '/acceptation': typeof AcceptationRoute
   '/analyses': typeof AnalysesRoute
   '/documents': typeof DocumentsRoute
   '/fournisseurs': typeof FournisseursRoute
@@ -458,6 +483,7 @@ export interface FileRoutesById {
   '/demandes/$id': typeof DemandesIdRoute
   '/dossiers/$id': typeof DossiersIdRoute
   '/interne/clients': typeof InterneClientsRoute
+  '/interne/documents-legaux': typeof InterneDocumentsLegauxRoute
   '/interne/finance': typeof InterneFinanceRoute
   '/interne/logging': typeof InterneLoggingRoute
   '/interne/packs': typeof InternePacksRoute
@@ -468,6 +494,7 @@ export interface FileRoutesById {
   '/interne/utilisateurs': typeof InterneUtilisateursRoute
   '/interne/verification': typeof InterneVerificationRoute
   '/invitation/$id': typeof InvitationIdRoute
+  '/legal/$slug': typeof LegalSlugRoute
   '/contrats/': typeof ContratsIndexRoute
   '/demandes/': typeof DemandesIndexRoute
   '/partenaires/': typeof PartenairesIndexRoute
@@ -494,6 +521,7 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/2fa'
+    | '/acceptation'
     | '/analyses'
     | '/documents'
     | '/fournisseurs'
@@ -514,6 +542,7 @@ export interface FileRouteTypes {
     | '/demandes/$id'
     | '/dossiers/$id'
     | '/interne/clients'
+    | '/interne/documents-legaux'
     | '/interne/finance'
     | '/interne/logging'
     | '/interne/packs'
@@ -524,6 +553,7 @@ export interface FileRouteTypes {
     | '/interne/utilisateurs'
     | '/interne/verification'
     | '/invitation/$id'
+    | '/legal/$slug'
     | '/contrats/'
     | '/demandes/'
     | '/partenaires/'
@@ -548,6 +578,7 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/2fa'
+    | '/acceptation'
     | '/analyses'
     | '/documents'
     | '/fournisseurs'
@@ -568,6 +599,7 @@ export interface FileRouteTypes {
     | '/demandes/$id'
     | '/dossiers/$id'
     | '/interne/clients'
+    | '/interne/documents-legaux'
     | '/interne/finance'
     | '/interne/logging'
     | '/interne/packs'
@@ -578,6 +610,7 @@ export interface FileRouteTypes {
     | '/interne/utilisateurs'
     | '/interne/verification'
     | '/invitation/$id'
+    | '/legal/$slug'
     | '/contrats'
     | '/demandes'
     | '/partenaires'
@@ -602,6 +635,7 @@ export interface FileRouteTypes {
     | '__root__'
     | '/'
     | '/2fa'
+    | '/acceptation'
     | '/analyses'
     | '/documents'
     | '/fournisseurs'
@@ -622,6 +656,7 @@ export interface FileRouteTypes {
     | '/demandes/$id'
     | '/dossiers/$id'
     | '/interne/clients'
+    | '/interne/documents-legaux'
     | '/interne/finance'
     | '/interne/logging'
     | '/interne/packs'
@@ -632,6 +667,7 @@ export interface FileRouteTypes {
     | '/interne/utilisateurs'
     | '/interne/verification'
     | '/invitation/$id'
+    | '/legal/$slug'
     | '/contrats/'
     | '/demandes/'
     | '/partenaires/'
@@ -657,6 +693,7 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   R2faRoute: typeof R2faRoute
+  AcceptationRoute: typeof AcceptationRoute
   AnalysesRoute: typeof AnalysesRoute
   DocumentsRoute: typeof DocumentsRoute
   FournisseursRoute: typeof FournisseursRoute
@@ -677,6 +714,7 @@ export interface RootRouteChildren {
   DemandesIdRoute: typeof DemandesIdRoute
   DossiersIdRoute: typeof DossiersIdRoute
   InterneClientsRoute: typeof InterneClientsRoute
+  InterneDocumentsLegauxRoute: typeof InterneDocumentsLegauxRoute
   InterneFinanceRoute: typeof InterneFinanceRoute
   InterneLoggingRoute: typeof InterneLoggingRoute
   InternePacksRoute: typeof InternePacksRoute
@@ -687,6 +725,7 @@ export interface RootRouteChildren {
   InterneUtilisateursRoute: typeof InterneUtilisateursRoute
   InterneVerificationRoute: typeof InterneVerificationRoute
   InvitationIdRoute: typeof InvitationIdRoute
+  LegalSlugRoute: typeof LegalSlugRoute
   ContratsIndexRoute: typeof ContratsIndexRoute
   DemandesIndexRoute: typeof DemandesIndexRoute
   PartenairesIndexRoute: typeof PartenairesIndexRoute
@@ -723,6 +762,13 @@ declare module '@tanstack/react-router' {
       path: '/2fa'
       fullPath: '/2fa'
       preLoaderRoute: typeof R2faRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/acceptation': {
+      id: '/acceptation'
+      path: '/acceptation'
+      fullPath: '/acceptation'
+      preLoaderRoute: typeof AcceptationRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/analyses': {
@@ -879,6 +925,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof InterneClientsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/interne/documents-legaux': {
+      id: '/interne/documents-legaux'
+      path: '/interne/documents-legaux'
+      fullPath: '/interne/documents-legaux'
+      preLoaderRoute: typeof InterneDocumentsLegauxRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/interne/finance': {
       id: '/interne/finance'
       path: '/interne/finance'
@@ -947,6 +1000,13 @@ declare module '@tanstack/react-router' {
       path: '/invitation/$id'
       fullPath: '/invitation/$id'
       preLoaderRoute: typeof InvitationIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/legal/$slug': {
+      id: '/legal/$slug'
+      path: '/legal/$slug'
+      fullPath: '/legal/$slug'
+      preLoaderRoute: typeof LegalSlugRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/partenaires/': {
@@ -1081,6 +1141,7 @@ declare module '@tanstack/react-router' {
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   R2faRoute: R2faRoute,
+  AcceptationRoute: AcceptationRoute,
   AnalysesRoute: AnalysesRoute,
   DocumentsRoute: DocumentsRoute,
   FournisseursRoute: FournisseursRoute,
@@ -1101,6 +1162,7 @@ const rootRouteChildren: RootRouteChildren = {
   DemandesIdRoute: DemandesIdRoute,
   DossiersIdRoute: DossiersIdRoute,
   InterneClientsRoute: InterneClientsRoute,
+  InterneDocumentsLegauxRoute: InterneDocumentsLegauxRoute,
   InterneFinanceRoute: InterneFinanceRoute,
   InterneLoggingRoute: InterneLoggingRoute,
   InternePacksRoute: InternePacksRoute,
@@ -1111,6 +1173,7 @@ const rootRouteChildren: RootRouteChildren = {
   InterneUtilisateursRoute: InterneUtilisateursRoute,
   InterneVerificationRoute: InterneVerificationRoute,
   InvitationIdRoute: InvitationIdRoute,
+  LegalSlugRoute: LegalSlugRoute,
   ContratsIndexRoute: ContratsIndexRoute,
   DemandesIndexRoute: DemandesIndexRoute,
   PartenairesIndexRoute: PartenairesIndexRoute,

@@ -491,6 +491,13 @@
       "when": 1796692687562,
       "tag": "0069_rename_org_trial_plan_to_essai_pro",
       "breakpoints": true
+    },
+    {
+      "idx": 70,
+      "version": "7",
+      "when": 1798482955836,
+      "tag": "0070_legal_documents",
+      "breakpoints": true
     }
   ]
 }

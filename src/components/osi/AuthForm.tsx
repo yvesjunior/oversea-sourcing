@@ -4,6 +4,10 @@ import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { TermsAcceptance, type TermsState } from "@/components/osi/TermsAcceptance";
+import { resolveLanguage } from "@/i18n/config";
+import { encodeAcceptances } from "@/lib/legal";
+import type { OwedDocuments } from "@/lib/legal-fns";
 import { HONEYPOT_FIELD } from "@/lib/signup-guard";
 import { authClient } from "@/lib/auth-client";
 
@@ -40,8 +44,12 @@ export function AuthForm({
   googleEnabled,
   redirect,
   quickLoginEnabled = false,
+  terms,
 }: {
   mode: "signin" | "signup";
+  /** Sign-up only: the documents a new account must read and accept, with
+   *  their text (2026-12-28). Empty while none is published. */
+  terms?: OwedDocuments;
   googleEnabled: boolean;
   redirect?: string | undefined;
   /** Runtime opt-in (SHOW_TEST_LOGIN) — dev builds always show the box. */
@@ -61,10 +69,20 @@ export function AuthForm({
   const [honeypot, setHoneypot] = useState("");
   const [pending, setPending] = useState(false);
   const target = safeRedirect(redirect);
+  // Read and accept: the account is not created until every document has
+  // been scrolled to its end and the box ticked. The server checks the same
+  // thing (src/server/auth.ts) — this only keeps the button honest.
+  const owed = mode === "signup" ? (terms?.owed ?? []) : [];
+  const [termsState, setTermsState] = useState<TermsState>({ read: false, accepted: false });
+  const termsMissing = owed.length > 0 && !(termsState.read && termsState.accepted);
 
   const onSubmit = async (event: FormEvent) => {
     event.preventDefault();
     setError(null);
+    if (mode === "signup" && termsMissing) {
+      setError(t("legal.accept.required"));
+      return;
+    }
     setPending(true);
     try {
       const result =
@@ -82,10 +100,23 @@ export function AuthForm({
               ...(accountType === "organization" ? { companyName: companyName.trim() } : {}),
               // Passed through to the server hook, not stored on the user.
               [HONEYPOT_FIELD]: honeypot,
+              // What was read and accepted, document by document and at the
+              // version displayed — checked and recorded by the server.
+              ...(owed.length > 0
+                ? { legalAccepted: encodeAcceptances(owed), legalRead: termsState.read }
+                : {}),
             } as Parameters<typeof authClient.signUp.email>[0]);
       if (result.error) {
         const code = result.error.code ?? "";
         const message = result.error.message ?? "";
+        if (message.includes("TERMS_NOT_ACCEPTED")) {
+          // A version was published while this form was open, or the first
+          // one was: reload what is owed now and ask again.
+          setTermsState({ read: false, accepted: false });
+          setError(t("legal.accept.outdated"));
+          await router.invalidate();
+          return;
+        }
         setError(
           result.error.status === 429
             ? t("auth.errorRateLimit")
@@ -277,6 +308,17 @@ export function AuthForm({
           )}
         </div>
 
+        {mode === "signup" && terms && owed.length > 0 && (
+          <TermsAcceptance
+            // A new version is another text: what was read is forgotten.
+            key={encodeAcceptances(owed)}
+            documents={terms.documents}
+            lang={resolveLanguage(i18n.language)}
+            value={termsState}
+            onChange={setTermsState}
+          />
+        )}
+
         {error && <p className="text-sm text-destructive">{error}</p>}
         {verifyNotice && (
           <p className="rounded-lg bg-emerald-500/10 p-3 text-sm text-emerald-700 dark:text-emerald-400">
@@ -284,7 +326,13 @@ export function AuthForm({
           </p>
         )}
 
-        <Button type="submit" variant="gold" size="lg" className="w-full" disabled={pending}>
+        <Button
+          type="submit"
+          variant="gold"
+          size="lg"
+          className="w-full"
+          disabled={pending || (mode === "signup" && termsMissing)}
+        >
           {pending
             ? t("auth.loading")
             : t(mode === "signin" ? "auth.submitSignin" : "auth.submitSignup")}

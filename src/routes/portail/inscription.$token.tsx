@@ -4,7 +4,11 @@ import { Loader2 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { TermsAcceptance, type TermsState } from "@/components/osi/TermsAcceptance";
+import { resolveLanguage } from "@/i18n/config";
 import { authClient } from "@/lib/auth-client";
+import { encodeAcceptances } from "@/lib/legal";
+import { getSignupTermsFn } from "@/lib/legal-fns";
 import { getRfqInvitationFn, redeemRfqInvitationFn } from "@/lib/portal-auth-fns";
 
 // The page an RFQ email's link leads to (Phase V · V15).
@@ -14,7 +18,15 @@ import { getRfqInvitationFn, redeemRfqInvitationFn } from "@/lib/portal-auth-fns
 // working session — no approval step, no queue: reaching this page proves
 // the mailbox the RFQ was sent to, and that is the vouching.
 export const Route = createFileRoute("/portail/inscription/$token")({
-  loader: async ({ params }) => getRfqInvitationFn({ data: { token: params.token } }),
+  loader: async ({ params }) => {
+    // The documents a new supplier account must read and accept
+    // (2026-12-28) ride with the page: the form cannot be sent without them.
+    const [invitation, terms] = await Promise.all([
+      getRfqInvitationFn({ data: { token: params.token } }),
+      getSignupTermsFn({ data: { audience: "supplier" } }),
+    ]);
+    return { invitation, terms };
+  },
   head: () => ({ meta: [{ title: "Compte fournisseur | OSI" }] }),
   component: Registration,
 });
@@ -25,13 +37,15 @@ function Registration() {
   const { i18n } = useTranslation();
   const router = useRouter();
   const { token } = Route.useParams();
-  const invitation = Route.useLoaderData();
+  const { invitation, terms } = Route.useLoaderData();
   // A valid link is read in the language OSI holds for that contact — the
   // language its RFQ was written in — not in the site's default: the reader
   // has no account and no preference yet, and a supplier in Changzhou handed
   // a French form would close the tab. Same on the server and in the
   // browser, so the page hydrates as rendered.
-  const t = i18n.getFixedT(invitation.state === "valid" ? invitation.locale : i18n.language);
+  const lang = resolveLanguage(invitation.state === "valid" ? invitation.locale : i18n.language);
+  const t = i18n.getFixedT(lang);
+  const [termsState, setTermsState] = useState<TermsState>({ read: false, accepted: false });
   const [name, setName] = useState(
     "contactName" in invitation ? (invitation.contactName ?? "") : "",
   );
@@ -69,12 +83,24 @@ function Registration() {
     setPending(true);
     setRefusal(null);
     try {
-      const result = await redeemRfqInvitationFn({ data: { token, name, password } });
+      const result = await redeemRfqInvitationFn({
+        data: {
+          token,
+          name,
+          password,
+          legalAccepted: encodeAcceptances(terms.owed),
+          legalRead: termsState.read,
+        },
+      });
       if (!result.ok) {
         setRefusal(result.reason);
         // The link's state may have changed under the page (used in another
         // tab, expired while the form was open): show what it is now.
-        if (["unknown", "expired", "used", "conflict"].includes(result.reason)) {
+        if (result.reason === "terms_required") {
+          // A version was published while the form was open: show it.
+          setTermsState({ read: false, accepted: false });
+        }
+        if (["unknown", "expired", "used", "conflict", "terms_required"].includes(result.reason)) {
           await router.invalidate();
         }
         return;
@@ -185,6 +211,13 @@ function Registration() {
                 {t("portalSignup.passwordHint", { min: MIN_PASSWORD })}
               </p>
             </div>
+            <TermsAcceptance
+              key={encodeAcceptances(terms.owed)}
+              documents={terms.documents}
+              lang={lang}
+              value={termsState}
+              onChange={setTermsState}
+            />
           </>
         )}
 
@@ -194,7 +227,15 @@ function Registration() {
           </p>
         )}
 
-        <Button type="submit" variant="gold" disabled={pending} className="w-full">
+        <Button
+          type="submit"
+          variant="gold"
+          disabled={
+            pending ||
+            (!attach && terms.owed.length > 0 && !(termsState.read && termsState.accepted))
+          }
+          className="w-full"
+        >
           {pending && <Loader2 className="size-4 animate-spin" />}
           {attach ? t("portalSignup.attachSubmit") : t("portalSignup.submit")}
         </Button>

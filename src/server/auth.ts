@@ -4,6 +4,8 @@ import { APIError, createAuthMiddleware } from "better-auth/api";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { organization, twoFactor } from "better-auth/plugins";
 import { checkSignupPayload } from "@/lib/signup-guard";
+import { coversAll, decodeAcceptances } from "@/lib/legal";
+import { documentsOwedAtSignup, recordAcceptances } from "@/server/legal";
 import { orgAc, orgRoles } from "@/lib/org-access";
 import { secondaryStorage } from "@/server/kv";
 import { eq } from "drizzle-orm";
@@ -206,6 +208,19 @@ const rawAuth = betterAuth({
         });
         if (taken) {
           throw new APIError("BAD_REQUEST", { message: "COMPANY_NAME_TAKEN" });
+        }
+      }
+      // Read and accept (owner, 2026-12-28): an account is not created
+      // unless its form sent the acceptance of every document a buyer owes,
+      // AT the version published now. Checked here, not only in the form —
+      // a script posting to this endpoint gets no account either. Nothing is
+      // owed while no document is published. The proof itself is written by
+      // the user-create hook below, once there is a user to attach it to.
+      const { owed } = await documentsOwedAtSignup("buyer");
+      if (owed.length > 0) {
+        const given = decodeAcceptances((ctx.body as { legalAccepted?: unknown }).legalAccepted);
+        if (!coversAll(owed, given)) {
+          throw new APIError("BAD_REQUEST", { message: "TERMS_NOT_ACCEPTED" });
         }
       }
     }),
@@ -488,7 +503,36 @@ const rawAuth = betterAuth({
       create: {
         // Every new user gets a personal workspace — solo users are isolated
         // by construction (BACKLOG.md).
-        after: async (newUser) => {
+        after: async (newUser, context) => {
+          // The acceptance the sign-up form sent (2026-12-28), now that the
+          // account exists. Only for the public sign-up: its before-hook is
+          // what checked the payload. An account made another way — an
+          // invitation link (which records its own), a social sign-in —
+          // carries none, and is asked on the acceptance page instead.
+          if (context?.path === "/sign-up/email") {
+            try {
+              const body = (context.body ?? {}) as {
+                legalAccepted?: unknown;
+                legalRead?: unknown;
+                locale?: unknown;
+              };
+              const { owed } = await documentsOwedAtSignup("buyer");
+              const given = decodeAcceptances(body.legalAccepted);
+              await recordAcceptances({
+                userId: newUser.id,
+                userName: newUser.name,
+                refs: owed.filter((ref) => coversAll([ref], given)),
+                locale: body.locale === "en" ? "en" : "fr",
+                source: "signup",
+                readToEnd: body.legalRead === true,
+                headers: context.headers,
+              });
+            } catch (error) {
+              // The account stands; it will be asked on the acceptance page.
+              console.error("legal: failed to record the sign-up acceptance", error);
+            }
+          }
+
           // An external account — a supplier's or a partner's person (V03) —
           // gets NO workspace, no membership and no plan. It is not a
           // customer. Checked before anything else in this hook, all of

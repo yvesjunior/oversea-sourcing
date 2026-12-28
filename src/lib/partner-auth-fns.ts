@@ -53,10 +53,16 @@ export const redeemPartnerInvitationFn = createServerFn({ method: "POST" })
       token: tokenSchema,
       name: z.string().trim().max(120).default(""),
       password: z.string().max(200).default(""),
+      // `terms_client@3,privacy@1` — see `encodeAcceptances` (src/lib/legal.ts).
+      legalAccepted: z.string().max(200).default(""),
+      legalRead: z.boolean().default(false),
     }),
   )
   .handler(async ({ data }): Promise<RedeemPartnerResult | { ok: false; reason: "limited" }> => {
     if (!(await allowed())) return { ok: false, reason: "limited" };
-    const { redeemPartnerInvitation } = await import("@/server/partner-invitations");
-    return redeemPartnerInvitation(data);
+    const [{ redeemPartnerInvitation }, { getRequest }] = await Promise.all([
+      import("@/server/partner-invitations"),
+      import("@tanstack/react-start/server"),
+    ]);
+    return redeemPartnerInvitation({ ...data, headers: getRequest().headers });
   });

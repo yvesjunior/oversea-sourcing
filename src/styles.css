@@ -1,6 +1,11 @@
 @import "tailwindcss" source(none);
 @source "../src";
 @import "tw-animate-css";
+/* The two typefaces, served from this site (2026-12-28). They used to come
+   from Google Fonts, which told Google about every visit. Variable files:
+   one per script, every weight. */
+@import "@fontsource-variable/outfit";
+@import "@fontsource-variable/dm-sans";
 /* The public home page — scoped under .osi-landing, unlayered on purpose so it
    outranks the base layer below. */
 @import "./landing.css";
@@ -21,8 +26,8 @@
   --radius-2xl: calc(var(--radius) + 8px);
   --radius-3xl: calc(var(--radius) + 12px);
 
-  --font-display: "Outfit", ui-sans-serif, system-ui, sans-serif;
-  --font-sans: "DM Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Outfit Variable", "Outfit", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "DM Sans Variable", "DM Sans", ui-sans-serif, system-ui, sans-serif;
 
   --color-background: var(--background);
   --color-foreground: var(--foreground);

@@ -11,12 +11,28 @@ const PUBLIC_PATHS = ["/", "/login", "/signup", "/mot-de-passe-oublie", "/reinit
 // /portail/inscription/$token likewise (V15): the token in the path is the
 // capability — the link in an RFQ email — and its reader has no account yet.
 // /partenaires/inscription/$token is the same thing for a partner (V23).
+// /legal/… are the legal documents (2026-12-28): published to the world, and
+// read by someone who has no account yet — they are what a sign-up accepts.
 const PUBLIC_PREFIXES = [
   "/api/",
+  "/legal/",
   "/invitation/",
   "/portail/inscription/",
   "/partenaires/inscription/",
 ];
+
+/**
+ * Is this location an address that is no page at all? The router marks the
+ * match that will render its not-found screen — `_notFound` in the installed
+ * version, `globalNotFound` in earlier ones. Read in one place, so a router
+ * upgrade that renames it again breaks one line (and the test beside it).
+ */
+export function isUnknownAddress(matches: readonly unknown[]): boolean {
+  return matches.some((match) => {
+    const flags = match as { _notFound?: boolean; globalNotFound?: boolean };
+    return flags._notFound === true || flags.globalNotFound === true;
+  });
+}
 
 export function isPublicPath(pathname: string): boolean {
   return (

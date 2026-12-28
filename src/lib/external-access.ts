@@ -38,6 +38,12 @@ export const PUBLIC_FNS = {
    *  invitation went to. Rate limited on the same counter. */
   getPartnerInvitationFn: "what a valid partner invitation link is for",
   redeemPartnerInvitationFn: "redeeming a partner invitation link",
+  /** A legal document's text (2026-12-28): published to the world, on a
+   *  public page. */
+  getLegalDocumentFn: "the text of a published legal document",
+  /** The documents a sign-up form asks its reader to accept, with their
+   *  text — the same public text, chosen by the kind of account. */
+  getSignupTermsFn: "the legal documents a new account accepts",
 } as const;
 
 /**
@@ -50,6 +56,10 @@ export const EXTERNAL_FNS = {
   /** The root session: it is what recognises an external account and sends
    *  it to the portal. Returns the caller's own account, nothing else. */
   getSessionFn: "the caller's own session",
+  // Legal documents (2026-12-28): a supplier's or a partner's person accepts
+  // terms too. Each reads and writes the caller's OWN acceptances only.
+  getPendingLegalFn: "the legal documents the caller's own account still owes",
+  acceptLegalFn: "the caller's own acceptance of those documents",
   // ── the supplier portal (V16): each through `requireSupplierSession`, each
   //    filtered by the caller's own `supplierIds` in src/server/portal.ts ──
   /** The RFQs addressed to the caller's supplier(s). */
@@ -159,6 +169,7 @@ export const EXTERNAL_AWARE_MODULES = [
   "src/server/auth.ts",
   "src/server/party-guard.ts",
   "src/lib/session-fns.ts",
+  "src/lib/legal-fns.ts",
   "src/lib/portal-fns.ts",
   "src/lib/partner-portal-fns.ts",
   ...EXTERNAL_API_ROUTES,

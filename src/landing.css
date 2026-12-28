@@ -38,7 +38,7 @@ html:has(.osi-landing) {
     var(--l-gold),
     color-mix(in oklch, var(--l-gold) 88%, black)
   );
-  --l-heading: Outfit, system-ui, sans-serif;
+  --l-heading: "Outfit Variable", Outfit, system-ui, sans-serif;
   --l-paper: #faf7ef;
   --l-line: #ded1bb;
   --l-space: clamp(34px, 5.6vw, 76px);
@@ -48,7 +48,8 @@ html:has(.osi-landing) {
   background: var(--l-paper);
   color: var(--l-ink);
   font:
-    1rem/1.55 "DM Sans",
+    1rem/1.55 "DM Sans Variable",
+    "DM Sans",
     system-ui,
     sans-serif;
 
@@ -712,6 +713,26 @@ html:has(.osi-landing) {
 
   & .site-footer .brand {
     color: var(--l-ink);
+  }
+
+  /* The legal links (2026-12-28): a line of their own under the brand. */
+  & .site-footer .legal-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 20px;
+    width: 100%;
+    padding-bottom: 20px;
+    font-size: 0.85rem;
+  }
+
+  & .site-footer .legal-links a {
+    color: var(--l-muted);
+    text-decoration: none;
+  }
+
+  & .site-footer .legal-links a:hover {
+    color: var(--l-ink);
+    text-decoration: underline;
   }
 
   /* ── Narrow screens ─────────────────────────────────────────────────── */

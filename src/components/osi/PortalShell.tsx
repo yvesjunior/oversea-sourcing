@@ -3,6 +3,8 @@ import { useRouter } from "@tanstack/react-router";
 import { LogOut } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
+import { LegalFooter } from "@/components/osi/LegalFooter";
+import { SURFACE_FOOTER_DOCUMENTS } from "@/lib/legal";
 import { authClient } from "@/lib/auth-client";
 import type { SessionData } from "@/lib/session-fns";
 
@@ -59,6 +61,7 @@ export function PortalShell({
       <main className="mx-auto flex w-full max-w-4xl flex-1 flex-col px-5 py-8 sm:px-8">
         {children}
       </main>
+      <LegalFooter documents={SURFACE_FOOTER_DOCUMENTS[surface]} />
     </div>
   );
 }

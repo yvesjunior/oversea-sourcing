@@ -2,6 +2,7 @@ import { useEffect, useRef } from "react";
 import { Link, useRouter } from "@tanstack/react-router";
 import { Trans, useTranslation } from "react-i18next";
 import { resolveLanguage, setLanguageCookie } from "@/i18n/config";
+import { FOOTER_DOCUMENTS, LEGAL_SLUGS } from "@/lib/legal";
 
 /**
  * The public home page — what `/` shows to a visitor who is not signed in
@@ -298,6 +299,13 @@ export function PublicHome() {
           <Brand />
         </Link>
         <span>{t("landing.footer.tagline")}</span>
+        <nav className="legal-links" aria-label={t("legal.footerLabel")}>
+          {FOOTER_DOCUMENTS.map((key) => (
+            <Link key={key} to="/legal/$slug" params={{ slug: LEGAL_SLUGS[key] }}>
+              {t(`legal.links.${key}`)}
+            </Link>
+          ))}
+        </nav>
       </footer>
     </div>
   );

@@ -21,6 +21,7 @@ import {
 } from "@/lib/portal-invitation";
 import { logAudit } from "@/server/audit";
 import { createExternalAccount } from "@/server/auth";
+import { acceptanceGivenAtSignup, recordAcceptances } from "@/server/legal";
 import type { Executor } from "@/server/requests";
 
 /** What is stored. The token itself exists in the email and nowhere else. */
@@ -152,7 +153,9 @@ export type RedeemResult =
         /** The RFQ names no supplier record to answer for. */
         | "no_supplier"
         | "weak_password"
-        | "name_required";
+        | "name_required"
+        /** The form did not send the acceptance of the documents owed. */
+        | "terms_required";
     };
 
 /**
@@ -166,6 +169,11 @@ export async function redeemInvitation(input: {
   token: string;
   name: string;
   password: string;
+  /** What the form's reader read and accepted (2026-12-28) — only asked of,
+   *  and only recorded for, a NEW account. */
+  legalAccepted: string;
+  legalRead: boolean;
+  headers: Headers;
 }): Promise<RedeemResult> {
   return db.transaction(async (tx): Promise<RedeemResult> => {
     const hash = hashToken(input.token);
@@ -208,12 +216,17 @@ export async function redeemInvitation(input: {
             columns: { locale: true },
           })
         : null;
+      // Read and accept: no account without the acceptance of what a
+      // supplier's person owes, at the versions published now.
+      const owed = await acceptanceGivenAtSignup("supplier", input.legalAccepted);
+      if (!owed) return { ok: false, reason: "terms_required" };
+      const locale = contact?.locale === "en" ? "en" : "fr";
       const created = await createExternalAccount({
         email: invitation.email,
         name,
         password: input.password,
         accountType: "supplier",
-        locale: contact?.locale === "en" ? "en" : "fr",
+        locale,
       });
       if (!created.ok) {
         // `email_taken` cannot happen under the lock unless a customer signed
@@ -225,6 +238,15 @@ export async function redeemInvitation(input: {
       }
       userId = created.userId;
       userName = name;
+      await recordAcceptances({
+        userId,
+        userName,
+        refs: owed,
+        locale,
+        source: "signup",
+        readToEnd: input.legalRead,
+        headers: input.headers,
+      });
     }
 
     await tx

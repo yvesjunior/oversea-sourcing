@@ -868,6 +868,96 @@ UPDATE "user" SET platform_role = 'owner' WHERE email = '…';
 The change takes effect on the next sign-in, since the role is read from the
 session established at login.
 
+### Legal documents — read, accept, and who edits them (2026-12-28)
+
+Five documents, five public addresses, linked at the foot of every page:
+
+| Document | Address | Who must accept it |
+| --- | --- | --- |
+| Service terms — client | `/legal/conditions` | every buyer account |
+| Service terms — supplier | `/legal/conditions-fournisseur` | every supplier account |
+| Privacy policy | `/legal/confidentialite` | buyers, suppliers, a partner's person |
+| Cookies | `/legal/temoins` | nobody — information |
+| Legal notice | `/legal/mentions-legales` | nobody — information |
+
+**Which documents exist, their address and who accepts them is code**
+([`src/lib/legal.ts`](src/lib/legal.ts)). **Their text is data**, written and
+published by staff from **Documents légaux** (`/interne/documents-legaux`,
+permission `settings` — the owner by default).
+
+- **Publishing is the switch.** A document nobody has published shows a
+  built-in provisional text ([`src/lib/legal-content.ts`](src/lib/legal-content.ts))
+  marked « Version provisoire, non publiée », and **nobody is asked to accept
+  it**. The first publication of a document turns its acceptance on, for new
+  and existing accounts alike. **A published version cannot be withdrawn** —
+  only replaced by the next one.
+- **Draft, then publish.** One working draft per document
+  (`legal_draft`): saving it changes nothing on the site. Publishing writes an
+  immutable row in `legal_version` (version 1, 2, 3… per document, both
+  languages, who published, an optional note) and deletes the draft.
+- **Staff choose, at each publication, whether accounts must accept again.**
+  Ticked: every account concerned is stopped at its next visit. Unticked (a
+  typo, a clarification): accounts that accepted an earlier version are left
+  alone and new accounts accept the new one. The mechanism is one number per
+  version, `acceptance_floor`: an account is up to date when it holds an
+  acceptance at or above the floor of the version in force.
+- **The text format is deliberately small**: `#`/`##`/`###` headings, `-`
+  bullets, `1.` numbered lists, `**bold**`. It is rendered as React elements,
+  never as HTML — staff cannot inject markup into a public page.
+
+**Reading comes before accepting, on every path that creates an account.**
+The form lists what is owed; each document opens in a dialog; the checkbox
+stays disabled until each one has been scrolled to its end and marked read
+([`TermsAcceptance`](src/components/osi/TermsAcceptance.tsx)). The server does
+not trust the form:
+
+| Path | Enforced where | Refusal |
+| --- | --- | --- |
+| `/signup` (and a member invitation, which lands there) | better-auth before-hook on `/sign-up/email` | `TERMS_NOT_ACCEPTED` |
+| Supplier invitation (`/portail/inscription/$token`) | `redeemInvitation` | `terms_required` |
+| Partner invitation (`/partenaires/inscription/$token`) | `redeemPartnerInvitation` | `terms_required` |
+| Google sign-in, and every account that predates a publication | the gate below | — |
+
+What is sent is the exact list `document@version`; a sign-up that names an
+older version than the one in force is refused, so nobody accepts a text that
+was replaced while the form was open.
+
+**The gate.** `getSessionFn` computes `legalPending` from the account's stored
+role; while it is true the root route sends every page to `/acceptation`
+(the legal pages, sign-out and the acceptance page itself stay open). Staff
+(`platformRole` other than `user`) are never asked. **The gate is at the
+route level**: server functions do not each check it — an account that has
+not accepted cannot reach a screen, but the functions behind the screens do
+not refuse it on their own.
+
+**The proof** is one row per account, document and version in
+`legal_acceptance`: when, in which language, by which path (`signup` or
+`gate`), whether the reader reached the end, the IP address and the browser.
+Each acceptance and each publication is also in the audit trail
+(`legal.accepted`, `legal.published`). The rows cascade with the account —
+deleting a user deletes the proof; whether that is right is a question for
+counsel, not decided.
+
+**Open, 2026-12-28.** The built-in texts are placeholders: the real ones come
+from OSI's counsel and are pasted into the editor. Until the owner publishes
+them, production asks nothing of anyone. A partner's person accepts the
+privacy policy only — there is no partner contract here yet.
+
+### The cookie notice, and the fonts (2026-12-28)
+
+OSI sets four cookies, all necessary or a remembered preference, none for
+measurement or advertising: the session, `osi-lang`, `osi-design`, and
+`osi-cookie-notice`. So the notice **informs and does not ask**: a
+non-blocking line at the foot of the page with a link to `/legal/temoins` and
+« J'ai compris », which sets `osi-cookie-notice` for twelve months. The day a
+measurement or advertising cookie is added, this becomes a consent banner —
+not before.
+
+The two typefaces are **served by OSI itself** (`@fontsource-variable/outfit`
+and `@fontsource-variable/dm-sans`, pinned, imported in `src/styles.css`):
+no page calls Google Fonts any more, so a visitor's address is not handed to
+a third party before any choice.
+
 ### Who sees what, in one line
 
 A buyer sees their own workspace's data, plus the suppliers they are **linked
@@ -3711,6 +3801,7 @@ erDiagram
 | `source_run`         | ✅ 2026-08-22 — audit of every collection: trigger `request\|admin`, counts, error (absorbs the planned `import_run`) |
 | `sourcing_rules`     | ✅ 2026-08-22 — activated sources + country origin per workspace; written by Paramètres → Préférences de sourcing (B5) |
 | `audit_log`          | ✅ 2026-08-27 — the activity journal: dot-namespaced action, actor/org stored as **tombstone ids + name snapshots** (no FKs since 0028 — history survives account deletion and workspace destruction); written only through `src/server/audit.ts`. Two viewers: `/interne/logging` (staff, all workspaces, purge > 3 months owner-only) and Paramètres → Journal (an organisation's owner, server-forced to their org) |
+| `legal_version` / `legal_draft` / `legal_acceptance` | ✅ 2026-12-28 (0070) — the published texts of the five legal documents (uq(document_key, version); title and body in both languages, `acceptance_floor`, who published), the one working draft per document, and the proof that an account accepted: uq(user, document_key, version), locale, source `signup\|gate`, `read_to_end`, IP, user agent. The acceptance cascades with the user |
 | `two_factor`         | ✅ 2026-08-27 — better-auth twoFactor plugin storage (TOTP secret + backup codes); enable/disable from Paramètres → Profil, login step at `/2fa` |
 | `supplier_verification` / `sanction_entry` | ✅ 2026-08-26 (S5b) — one evidence row per supplier × check, and the local OFAC SDN copy. `verification_status` is DERIVED from these rows and written only by `src/server/verification.ts` |
 | `translation_memory` | ✅ 2026-08-29 — platform-wide cache of criterion translations (`request_criterion.value_en`); deliberately not workspace-scoped |
@@ -3852,6 +3943,17 @@ unless asked: `./scripts/addons.sh [--remote] <profile>`.
   on every session creation (social and 2FA paths included), `auth.sign_in_failed`
   with the attempted address
 - ✅ Email verification ENFORCED at login (2026-08-28) · ✅ 2FA opt-in per user (2026-08-27)
+- ✅ **Security headers on every response** (2026-12-28,
+  [`src/lib/security-headers.ts`](src/lib/security-headers.ts), applied in
+  `src/server.ts`): HSTS one year, `X-Content-Type-Options: nosniff`,
+  `Referrer-Policy: strict-origin-when-cross-origin`,
+  `X-Frame-Options: SAMEORIGIN` with `frame-ancestors 'self'`, and a
+  `Permissions-Policy` that turns off camera, microphone, geolocation and
+  payment. ⚠️ **No full Content-Security-Policy yet** — only the framing rule;
+  a script policy needs an inventory of inline scripts first
+- ✅ **An unknown address answers 404** to an anonymous visitor (2026-12-28) —
+  it used to redirect to the sign-in page; `robots.txt` allows the public
+  pages only and `sitemap.xml` lists the home page and the five legal pages
 - ⬜ Error tracking
 
 ---
@@ -3963,6 +4065,7 @@ Implementation facts that must not be re-derived differently:
 | `src/server/sourcing-config.ts` | `SUPPLIERS_RETURNED` and everything derived from it                          |
 | `src/lib/platform-settings.ts`  | The platform settings REGISTRY — keys, types, ranges, defaults (`src/server/platform-settings.ts` reads and writes the table) |
 | `src/worker.ts`               | Background worker entrypoint (pg-boss)                                         |
+| `src/lib/legal.ts` · `src/server/legal.ts` | Which legal documents exist and who accepts them (pure) · versions, drafts, acceptances (server). The texts are published from `/interne/documents-legaux` |
 | `src/database/`               | Drizzle schema, migrations, seed                                               |
 | `src/data/osi.ts`             | Remaining showcase data (transactions only — analytics is now DB-backed)        |
 | `infra/Docker/`               | `web.Dockerfile` (database uses the pgvector image)                            |

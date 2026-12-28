@@ -13,6 +13,7 @@ import {
   MessageSquare,
   Package,
   CreditCard,
+  Scale,
   ScrollText,
   Settings,
   ShieldCheck,
@@ -84,6 +85,8 @@ const items: NavItem[] = [
 // hidden. The old per-role greying went with the hardcoded grants.
 const itemsInterne: {
   key: PlatformFeature;
+  /** The `nav.*` label, when the entry is not named after its permission. */
+  label?: string;
   url: string;
   icone: typeof Home;
   disabled?: boolean;
@@ -115,6 +118,10 @@ const itemsInterne: {
   // One value per key, for every client (Phase V · V01). Not the buyer's
   // "Paramètres" — that one is /parametres, in the client block above.
   { key: "settings", url: "/interne/parametres", icone: SlidersHorizontal },
+  // The legal documents (2026-12-28): the terms, the privacy policy, the
+  // cookies — written and published here. Behind the same permission as the
+  // platform settings, under its own label.
+  { key: "settings", label: "legalDocuments", url: "/interne/documents-legaux", icone: Scale },
   // Platform user management: accounts, roles, plan assignment (2026-08-23).
   { key: "users", url: "/interne/utilisateurs", icone: UserCog },
   // The audit journal — own entry since 2026-08-27 (was on Utilisateurs).
@@ -136,7 +143,13 @@ function NavRow({
   active,
   onNavigate,
 }: {
-  item: { key: string; url: string; icone: typeof Home; disabled?: boolean | undefined };
+  item: {
+    key: string;
+    label?: string | undefined;
+    url: string;
+    icone: typeof Home;
+    disabled?: boolean | undefined;
+  };
   active: boolean;
   onNavigate?: (() => void) | undefined;
 }) {
@@ -146,7 +159,7 @@ function NavRow({
   const label = (
     <>
       <item.icone className="size-[18px] shrink-0" />
-      <span className="truncate">{t(`nav.${item.key}`)}</span>
+      <span className="truncate">{t(`nav.${item.label ?? item.key}`)}</span>
     </>
   );
 

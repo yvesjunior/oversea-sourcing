@@ -1,6 +1,7 @@
 import { createFileRoute, redirect } from "@tanstack/react-router";
 import { z } from "zod";
 import { AuthForm } from "@/components/osi/AuthForm";
+import { getSignupTermsFn } from "@/lib/legal-fns";
 import { getAuthConfigFn } from "@/lib/session-fns";
 
 const searchSchema = z.object({
@@ -14,7 +15,16 @@ export const Route = createFileRoute("/signup")({
       throw redirect({ to: search.redirect ?? "/" });
     }
   },
-  loader: () => getAuthConfigFn(),
+  loader: async () => {
+    // What a new account must read and accept (2026-12-28) rides with the
+    // page: the form cannot be submitted without it, so it must not be a
+    // second request that may fail after the form is filled.
+    const [config, terms] = await Promise.all([
+      getAuthConfigFn(),
+      getSignupTermsFn({ data: { audience: "buyer" } }),
+    ]);
+    return { ...config, terms };
+  },
   head: () => ({
     meta: [{ title: "Créer un compte | OSI" }, { name: "robots", content: "noindex" }],
   }),
@@ -22,7 +32,7 @@ export const Route = createFileRoute("/signup")({
 });
 
 function SignupPage() {
-  const { googleEnabled } = Route.useLoaderData();
+  const { googleEnabled, terms } = Route.useLoaderData();
   const { redirect: target } = Route.useSearch();
-  return <AuthForm mode="signup" googleEnabled={googleEnabled} redirect={target} />;
+  return <AuthForm mode="signup" googleEnabled={googleEnabled} redirect={target} terms={terms} />;
 }

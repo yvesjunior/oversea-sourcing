@@ -9,6 +9,7 @@ import {
   type Language,
 } from "@/i18n/config";
 import { DEFAULT_DESIGN, designFromCookie, resolveDesign, type Design } from "@/lib/themes";
+import { cookieNoticeDismissed } from "@/lib/cookie-notice";
 
 /** The session the client sees, extended with the resolved staff permission
  *  set (2026-08-28) — presentation only, server fns re-derive per call. */
@@ -38,6 +39,13 @@ export type RootContext = {
   /** The active workspace is archived — every route but the recovery screen is
    *  closed until its owner brings it back (2026-09-12). */
   archivedWorkspace: { id: string; name: string; archivedAt: string } | null;
+  /** The account still owes the acceptance of a legal document (2026-12-28):
+   *  every route but the acceptance page and the documents is closed until
+   *  it is given. Always false for an anonymous visitor and for staff. */
+  legalPending: boolean;
+  /** The visitor has not closed the cookie notice yet. Read from the request
+   *  cookie, like the language, so the server renders what the browser will. */
+  cookieNotice: boolean;
 };
 
 /** Session (user + session) for the current request — null when anonymous —
@@ -58,6 +66,7 @@ export const getSessionFn = createServerFn({ method: "GET" }).handler(
     const cookie = headers.get("cookie");
     const cookieLang = languageFromCookie(cookie);
     const cookieDesign = designFromCookie(cookie);
+    const cookieNotice = !cookieNoticeDismissed(cookie);
     const session = await getAnySession(headers);
     if (!session) {
       return {
@@ -65,8 +74,15 @@ export const getSessionFn = createServerFn({ method: "GET" }).handler(
         lang: cookieLang ?? DEFAULT_LANGUAGE,
         design: cookieDesign ?? DEFAULT_DESIGN,
         archivedWorkspace: null,
+        legalPending: false,
+        cookieNotice,
       };
     }
+    // What the account owes is decided from its STORED role, before the
+    // effective one replaces it below: staff accept nothing, wherever they
+    // stand.
+    const { pendingFor } = await import("@/server/legal");
+    const legalPending = (await pendingFor(session.user)).length > 0;
     const account = session.user as { locale?: string; design?: string; accountType?: string };
     const lang = cookieLang ?? resolveLanguage(account.locale ?? null);
     const design = cookieDesign ?? resolveDesign(account.design ?? null);
@@ -88,6 +104,8 @@ export const getSessionFn = createServerFn({ method: "GET" }).handler(
         lang,
         design,
         archivedWorkspace: null,
+        legalPending,
+        cookieNotice,
       };
     }
     // The client sees the EFFECTIVE role (2026-08-27): staff powers exist
@@ -134,6 +152,8 @@ export const getSessionFn = createServerFn({ method: "GET" }).handler(
       lang,
       design,
       archivedWorkspace,
+      legalPending,
+      cookieNotice,
     };
   },
 );

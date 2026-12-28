@@ -9,31 +9,32 @@ import {
   redirect,
 } from "@tanstack/react-router";
 import { useEffect, type ReactNode } from "react";
-import { I18nextProvider } from "react-i18next";
+import { I18nextProvider, useTranslation } from "react-i18next";
 
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { AppShell } from "@/components/osi/AppShell";
+import { CookieNotice } from "@/components/osi/CookieNotice";
 import { getI18n } from "@/i18n/config";
-import { enforceAuth } from "@/lib/auth-guard";
+import { enforceAuth, isUnknownAddress } from "@/lib/auth-guard";
+import { ACCEPTANCE_PATH, openWhileAcceptancePending } from "@/lib/legal";
 import { getSessionFn, type RootContext } from "@/lib/session-fns";
 import { applyTheme } from "@/lib/themes";
 
 function NotFoundComponent() {
+  const { t } = useTranslation();
   return (
-    <div className="flex min-h-screen items-center justify-center bg-background px-4">
+    <div className="flex min-h-screen w-full items-center justify-center bg-background px-4">
       <div className="max-w-md text-center">
         <h1 className="text-7xl font-bold text-foreground">404</h1>
-        <h2 className="mt-4 text-xl font-semibold text-foreground">Page introuvable</h2>
-        <p className="mt-2 text-sm text-muted-foreground">
-          La page que vous recherchez n&rsquo;existe pas ou a été déplacée.
-        </p>
+        <h2 className="mt-4 text-xl font-semibold text-foreground">{t("notFound.title")}</h2>
+        <p className="mt-2 text-sm text-muted-foreground">{t("notFound.text")}</p>
         <div className="mt-6">
           <Link
             to="/"
             className="inline-flex items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
           >
-            Retour à l&rsquo;accueil
+            {t("notFound.home")}
           </Link>
         </div>
       </div>
@@ -83,18 +84,34 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
   // Session is fetched once per navigation and exposed to every route via
   // context.session. Auth is enforced here, default-deny: only the public
   // paths in auth-guard.ts are reachable anonymously.
-  beforeLoad: async ({ location }): Promise<RootContext> => {
+  beforeLoad: async ({ location, matches }): Promise<RootContext> => {
     // One call: the session AND the language this request renders in (the
     // language comes from the request cookie, which only the server sees).
-    const { session, lang, design, archivedWorkspace } = await getSessionFn();
-    enforceAuth(session, location.pathname, location.href);
+    const root = await getSessionFn();
+    const { session, archivedWorkspace } = root;
+    // An address that is no page at all (2026-12-28): a visitor with no
+    // session is told so, instead of being sent to sign in to a page that
+    // does not exist. Every address that IS a page stays default-deny.
+    if (session || !isUnknownAddress(matches)) {
+      enforceAuth(session, location.pathname, location.href);
+    }
     // An archived workspace closes the product until it is restored. Done here
     // rather than per route so nothing is missed: the data is all still there,
     // and a half-open app over a deleted account is worse than a closed one.
     if (archivedWorkspace && location.pathname !== "/recuperation") {
       throw redirect({ to: "/recuperation" });
     }
-    return { session, lang, design, archivedWorkspace };
+    // An account that owes the acceptance of a legal document (2026-12-28)
+    // gets the page that asks, and the documents, and nothing else — here
+    // rather than per route, for the same reason as above. After the
+    // recovery screen, not before: an archived workspace is restored first.
+    if (root.legalPending && !archivedWorkspace && !openWhileAcceptancePending(location.pathname)) {
+      throw redirect({
+        to: ACCEPTANCE_PATH,
+        search: location.pathname === "/" ? {} : { redirect: location.href },
+      });
+    }
+    return root;
   },
   head: () => ({
     meta: [
@@ -114,12 +131,8 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         rel: "stylesheet",
         href: appCss,
       },
-      { rel: "preconnect", href: "https://fonts.googleapis.com" },
-      { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
-      {
-        rel: "stylesheet",
-        href: "https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=DM+Sans:wght@400;500;600;700&display=swap",
-      },
+      // The typefaces are in the stylesheet above (src/styles.css), served
+      // from this site: no request leaves for a font host (2026-12-28).
       { rel: "icon", href: "/favicon.ico", type: "image/x-icon" },
     ],
   }),
@@ -152,7 +165,7 @@ function RootShell({ children }: { children: ReactNode }) {
 }
 
 function RootComponent() {
-  const { queryClient, session, lang, design } = Route.useRouteContext();
+  const { queryClient, session, lang, design, cookieNotice } = Route.useRouteContext();
 
   // The language is DECIDED BEFORE RENDERING, server and client alike — the
   // instance for it is handed to the tree below. There is deliberately no
@@ -177,6 +190,7 @@ function RootComponent() {
           {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
           <Outlet />
         </AppShell>
+        <CookieNotice show={cookieNotice} />
       </QueryClientProvider>
     </I18nextProvider>
   );
