@@ -26,7 +26,7 @@
 | **R** Custom staff roles | Roles as data + the matrix | ✅ **BUILT 2026-08-29** (migration 0039) — create/delete roles, dynamic matrix, `requests.all` |
 | **E13** V6 architecture | Supplier portal · KPI #2 · Partner Hub · Decision Pack | 🔵 **NEW 2026-10-21** — scope opened by the V6 document; diagrams validated 2026-11-14; **34 tasks in seven slices — [Phase V](#phase-v--the-v6-parcours-task-by-task-e13--written-2026-11-14)**; **V01, V02, V04–V11 built 2026-11-14** (settings, contacts, states, fork + shortlist, RFQ batch, window closing, typed answer time + channel, KPI #2 v1, the Decision Pack record, the release queue); V01–V11 **live on prod — V01–V09 since deploy #45 (2026-11-14), V10–V11 since deploy #47 (2026-11-18) — with the pack-flow switch OFF**; **V12–V14 built 2026-11-18** (the buyer's pack page, choosing from it, automatic release built and switched off + the review report) — **slice 1 (V04–V14) is complete** — **live on prod since deploy #48 (2026-11-18), pack flow off, release manual**; **V18–V20 built 2026-11-18** (the clarification, behind `AI_CHAT`, off; the cahier des charges and the KPI profile as versioned records; the buyer's validation before any search, behind `flow.spec_validation`, ON by default) — **slice 3 complete**; **V03 and V15–V17 built 2026-11-18** (external accounts: a supplier is not a customer; the RFQ link that creates a supplier account; the portal where they answer, decline and attach; what suppliers are told and the response funnel) — **slice 2 complete**; **V21–V23 built 2026-11-18** (partners and their adapter; cases opened on an offer and the figures partners add to it; the Partner Hub where a partner's person answers) — **V15–V23 and V03 live on prod since deploy #49 (2026-11-18)**; **V24 built 2026-11-19** (KPI #2 on landed cost per unit, stored exchange rates) — **slice 4 complete**; **V25–V31 built 2026-11-19 — slice 5 (execution) complete** (the Transaction Room: one dossier, four readers; a supplier signs in the portal, behind a setting that is OFF; milestones and proofs — the dossier now moves from contracts to delivered; inspection by the partner and conformity issues; transport and customs by the logistics partners; the buyer confirms reception; staff close and the platform remembers) — **V24–V31 live on prod since deploy #50 (2026-11-19)**; **`AI_CHAT` switched on in prod at that deploy (owner), D16 still unmeasured**. **What is left of Phase V is slice 6 (V32–V34), behind the legal gate** |
 | **E11** Settings | Profile, sourcing rules | 🟡 Paramètres + notification prefs live; **password / 2FA / theme / rename (2026-08-27)** live; buyer Abonnement self-service waits for billing |
-| **A** Accounts on both sides · a party's contract | One address for both portals, the switch, a supplier opens a buyer space; `party_contract` | 🟡 **BUILT 2026-12-28, not deployed** (migration 0072) — owner's list, priorities 3 and 5; deploy #60 |
+| **A** Accounts on both sides · a party's contract | One address for both portals, the switch, a supplier opens a buyer space; `party_contract` | ✅ **LIVE on prod since deploy #60 (2026-12-28)** (migration 0072) — owner's list, priorities 3 and 5; never used on prod yet (no supplier account, no dossier) |
 | **L** Legal & consent | Legal pages, read-and-accept, editor, cookie notice, headers | 🟡 **lot 1 BUILT 2026-12-28** (migration 0070) — the texts are placeholders until counsel's are published from Documents légaux; nothing is asked of anyone before that |
 
 **MVP1 = E0–E7 + E10.** Definition of done **restated 2026-08-29 by ADR-002**
@@ -40,17 +40,32 @@ tracked to delivery** — with the PDF report available throughout.
 
 ### START HERE — handoff, 2026-09-14 (read this first)
 
-**Prod = `c53064d` (deploy #59, 2026-12-28) — a supplier is a number to the
-buyer until the buyer signs the mandate.** `main` and prod are level, bar the
-commit that records this. Migration 0071. Before it: `6985dc7` (deploy #58,
-same day) — a destroyed workspace takes its files with it.
+**Prod = `14a36d8` (deploy #60, 2026-12-28) — one address for both portals,
+and a party's own contract.** `main` and prod are level, bar the commit that
+records this. Migration 0072. Before it: `c53064d` (deploy #59, same day) — a
+supplier is a number to the buyer until the buyer signs the mandate.
 
-**BUILT, NOT DEPLOYED (2026-12-28) — one address for both portals, and a
-party's own contract.** The owner's list, priorities 3 and 5 ("build 3 and
-5"). In the working tree, uncommitted; **deploy #60 will carry it, with
-migration 0072** (`contract.file_id`, `contract.provided_by` — two nullable
-columns, nothing to backfill). No setting to switch: it is on as soon as it
-is deployed. README: *One address, both sides* and *A party brings its own
+**Deploy #60 verification** — backup first (`osi-20261228-184822.sql.gz`, 31 M,
+`gzip -t` clean), run from the worktree (the main checkout still lacks the
+font package — **`npm install` there is still owed**). The build check passed
+before anything reached the VM. After the deploy: VM at `14a36d8`; `web`,
+`worker`, `worker-research` recreated, running, 0 restarts, 0 error lines in
+the first minutes; 73 migrations, `contract.file_id` and
+`contract.provided_by` there; counts unchanged (27 requests, 13 users — 12
+`individual`, 1 `organization` —, 14 workspaces, 3 offers, 0 dossiers,
+0 contracts, 0 supplier links); `/`, `/login`, `/signup`,
+`/legal/conditions-fournisseur` 200, an unknown path 404, `/demandes`,
+`/portail` and `/portail/acheteur` 307 to the sign-in page, a `POST` with no
+session on either upload route 401. **Not looked at on prod:** any signed-in
+screen — nobody can be signed in from here; the screens were checked on a
+copy of prod the same day (below). **Nothing on prod can use either feature
+yet**: there is no supplier account and no dossier.
+
+**One address for both portals, and a party's own contract — LIVE on prod
+since deploy #60** (built 2026-12-28). The owner's list, priorities 3 and 5
+("build 3 and 5"). Migration 0072 (`contract.file_id`,
+`contract.provided_by` — two nullable columns, nothing to backfill). No
+setting to switch: it is on. README: *One address, both sides* and *A party brings its own
 contract*.
 
 - **3 · one address, both sides.** A customer who follows an RFQ link is no
@@ -84,14 +99,13 @@ contract*.
 - **Not checked** — the English strings on screen (the key-parity tests
   pass); the emails themselves (mail was silenced: `contract_to_sign` reuses
   the existing template); an account created through Google attaching a
-  supplier; prod itself.
+  supplier; a signed-in screen on prod.
 - **Known limit, no guard added** — one person can be the buyer *and* the
   supplier's person on the same dossier (their own address is a contact of
   the supplier they chose) and sign both lines of a contract. Owner's call
   whether to block it.
-- **Guides** — the buyer guide and the staff training describe prod: to
-  update when deploy #60 lands (sections on accounts, the portal and
-  contracts).
+- **Guides** — the buyer guide and the staff training were updated the same
+  day, after the deploy.
 
 **Deploy #59 verification** — backup first (`osi-20261228-153001.sql.gz`, 31 M,
 `gzip -t` clean). The build check failed in the main checkout before anything

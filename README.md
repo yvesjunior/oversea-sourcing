@@ -1418,7 +1418,7 @@ from the portal — unless that buyer also answers for a supplier
 (`session.supplierAccess`), in which case `/portail` opens. The portal has its
 own shell — the app's sidebar is not theirs.
 
-#### One address, both sides (2026-12-28)
+#### One address, both sides (2026-12-28, live since deploy #60)
 
 Owner's list, priority 3: the same address for both portals, a button to go
 from one to the other, a customer who becomes a supplier. Until this, an RFQ
@@ -2024,7 +2024,7 @@ a countersigned PDF, and the switch is the way back.
   `contract_event` (`contract.signed`) and recompute the status from the same
   rows; they differ in `detail.method` (`in_platform` / `manual_upload`).
 
-### A party brings its own contract (2026-12-28)
+### A party brings its own contract (2026-12-28, live since deploy #60)
 
 Owner's list, priority 5: a supplier or a client can upload their own
 contract to be signed. Until this, every contract was written by OSI's staff
@@ -4012,7 +4012,7 @@ erDiagram
 | `supplier_performance` | ✅ 2026-11-19 (0067, Phase V · V31) — what happened on a CLOSED dossier, as facts about its supplier: one row per closed deal (unique `deal_id`), append-only. `response_hours`, `supplier_steps_planned` / `_late`, `delivered_late`, `satisfaction`, `issues_raised` / `_resolved` / `_disputed`, `closed_at`; `supplier_id` set null with a name snapshot. No score column: KPI #1 derives its adjustment from these rows each time it ranks |
 | `document` (V25 columns) | ✅ 2026-11-19 (0064) — `deal_id`, `shared_with` (jsonb: the parties that may read it — the buyer included only when listed), `version` + `supersedes_id` (a new version is a new row), `label`; kind `dossier`. `deal.buyer_disclosed_at` + `buyer_disclosed_by_name` (0064): decision D6's disclosure, null until the step is taken |
 | `request_supplier_alias` | ✅ 2026-12-28 (0071) — the number a supplier wears on a request while a buyer may not read its name: `request_id`, `supplier_id` (not a foreign key: the number outlives the supplier row), `number`; unique per (request, supplier) and per (request, number). Also `deal.supplier_revealed_at` — set once, by the buyer's signature on the mandate. |
-| `contract` (party-contract columns) | 🟡 2026-12-28 (0072, built, not deployed) — `file_id` (the PDF a party brought; FK `file`, set null on delete) and `provided_by` (`buyer` \| `supplier`). Both null on every contract OSI prepares. |
+| `contract` (party-contract columns) | ✅ 2026-12-28 (0072, deploy #60) — `file_id` (the PDF a party brought; FK `file`, set null on delete) and `provided_by` (`buyer` \| `supplier`). Both null on every contract OSI prepares. |
 
 **Not yet built:** `order_milestone` (P7), `payment` (P9), `message_thread`
 (P10), and the supplier satellites (capabilities, certifications, contacts,
