@@ -81,6 +81,13 @@ export const EXTERNAL_FNS = {
   getMyContractsFn: "the caller's own contracts on a dossier",
   getMyContractFn: "one of the caller's own contracts",
   signMyContractFn: "the caller's own signature",
+  // One address, both sides (2026-12-28): the caller's OWN account becomes a
+  // workspace account and keeps its supplier links. The one place an
+  // account's type changes.
+  openBuyerSpaceFn: "the caller's own account, given a buyer space",
+  // 2026-12-28: may the caller bring its own contract to this dossier of its
+  // own — and if not, why.
+  getMyPartyContractStateFn: "one of the caller's own dossiers, by id",
   // Production (V27): the milestones that are the supplier's own work, on a
   // dossier their supplier is a party to.
   planMyMilestoneFn: "the planned date of the caller's own milestone",
@@ -128,6 +135,8 @@ export const EXTERNAL_API_ROUTES = [
   "src/routes/api/portal/file.$id.ts",
   // V27: a supplier attaches a proof to one of its own milestones.
   "src/routes/api/portal/milestone-proof.ts",
+  // 2026-12-28: a supplier brings its own contract to a dossier of its own.
+  "src/routes/api/portal/party-contract.ts",
 ] as const;
 
 /**

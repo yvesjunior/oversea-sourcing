@@ -57,7 +57,8 @@ export const sendContractFn = createServerFn({ method: "POST" })
       // leaves only once the buyer has signed the mandate — the step that
       // reveals them (2026-12-28). Sending it earlier would be the reveal by
       // another door.
-      if (contract.type === "purchase_order") {
+      const { namesBothSides } = await import("@/lib/contract-types");
+      if (namesBothSides(contract.type)) {
         const { dealIsHidden } = await import("@/server/supplier-identity");
         if (await dealIsHidden(contract.dealId)) return { ok: false, reason: "mandate_first" };
       }

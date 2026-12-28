@@ -14,7 +14,7 @@
 import { eq } from "drizzle-orm";
 import { db } from "@/database";
 import * as schema from "@/database/schema";
-import { externalKind } from "@/lib/account-types";
+import { canAnswerForSupplier, externalKind } from "@/lib/account-types";
 import { getAnySession } from "@/server/auth";
 
 export type SupplierSession = {
@@ -29,20 +29,30 @@ export type SupplierSession = {
 };
 
 /**
- * The supplier account behind this request, or null.
+ * The account behind this request, as a supplier's person — or null.
  *
- * Null — never a throw, never an empty `supplierIds` — for anyone who is not
- * a supplier account linked to at least one supplier: an anonymous caller, a
- * buyer, a staff member, a partner, and a supplier account whose link was
- * removed. Callers refuse on null; a guard that returned "a supplier with no
+ * Since 2026-12-28 that is a supplier account OR a buyer's account that holds
+ * a supplier link (one address, both sides — `canAnswerForSupplier`). What
+ * this returns is the same for both, and is all either of them has here: the
+ * suppliers they answer for. A buyer in this seat brings nothing of their
+ * workspace with them.
+ *
+ * Null — never a throw, never an empty `supplierIds` — for anyone else: an
+ * anonymous caller, an account linked to no supplier (every buyer until an
+ * RFQ link says otherwise), a staff member, a partner, and an account whose
+ * link was removed. Callers refuse on null; a guard that returned "a supplier with no
  * suppliers" would invite a query filtered by an empty list, and an empty
  * `IN ()` is exactly the kind of filter that gets "optimised" into no filter.
  */
 export async function requireSupplierSession(headers: Headers): Promise<SupplierSession | null> {
   const session = await getAnySession(headers);
   if (!session) return null;
-  const account = session.user as { accountType?: string; locale?: string };
-  if (externalKind(account.accountType) !== "supplier") return null;
+  const account = session.user as {
+    accountType?: string;
+    platformRole?: string | null;
+    locale?: string;
+  };
+  if (!canAnswerForSupplier(account)) return null;
 
   const links = await db
     .select({ supplierId: schema.supplierUser.supplierId })

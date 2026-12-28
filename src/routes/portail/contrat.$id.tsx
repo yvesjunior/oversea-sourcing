@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
-import { ArrowLeft, Loader2, PenLine } from "lucide-react";
+import { ArrowLeft, FileText, Loader2, PenLine } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
 import { formatDayTime } from "@/lib/instant";
@@ -82,6 +82,25 @@ function SupplierContract() {
           {t("portalContract.progress", { signed: contract.signed, required: contract.required })}
         </p>
       </header>
+
+      {/* A party's own contract: the document is the file that was brought. */}
+      {contract.document && (
+        <div className="card-surface space-y-3 p-6 text-sm">
+          <h2 className="font-semibold">{t("portalContract.document")}</h2>
+          {contract.providedBy && (
+            <p className="text-muted-foreground">
+              {t(`portalContract.providedBy.${contract.providedBy}`)}
+            </p>
+          )}
+          <a
+            href={`/api/portal/file/${contract.document.fileId}`}
+            className="inline-flex max-w-full items-center gap-2 rounded-lg border border-border px-3 py-2 font-medium transition-colors hover:border-gold/60"
+          >
+            <FileText className="size-4 shrink-0 text-gold" />
+            <span className="truncate">{contract.document.filename}</span>
+          </a>
+        </div>
+      )}
 
       {/* The text, as it was frozen when the contract was drafted. */}
       {contract.content && (

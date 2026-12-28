@@ -11,7 +11,16 @@
 
 import { useState } from "react";
 import { createFileRoute, Link, notFound, useRouter } from "@tanstack/react-router";
-import { ArrowLeft, Bell, PenLine, RefreshCw, Send, TriangleAlert, Upload } from "lucide-react";
+import {
+  ArrowLeft,
+  Bell,
+  FileText,
+  PenLine,
+  RefreshCw,
+  Send,
+  TriangleAlert,
+  Upload,
+} from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -230,7 +239,23 @@ function ContractDetail() {
           </p>
         )}
 
-        {contract.content === null ? (
+        {contract.document ? (
+          /* A party's own contract: the document is the file they brought. */
+          <div className="mt-4 space-y-3">
+            {contract.providedBy && (
+              <p className="text-sm text-muted-foreground">
+                {t(`contrats.providedBy.${contract.providedBy}`)}
+              </p>
+            )}
+            <a
+              href={`/api/files/${contract.document.fileId}`}
+              className="inline-flex max-w-full items-center gap-2 rounded-lg border border-border px-3 py-2 text-sm font-medium transition-colors hover:border-gold/60"
+            >
+              <FileText className="size-4 shrink-0 text-gold" />
+              <span className="truncate">{contract.document.filename}</span>
+            </a>
+          </div>
+        ) : contract.content === null ? (
           <p className="mt-4 text-sm text-muted-foreground">{t("contrats.noContent")}</p>
         ) : (
           <div className="mt-5 space-y-5">

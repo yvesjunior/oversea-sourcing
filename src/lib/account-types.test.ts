@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   ACCOUNT_TYPES,
+  canAnswerForSupplier,
   externalHome,
   externalKind,
   externalMayOpen,
@@ -116,8 +117,14 @@ describe("where an external session may go", () => {
 });
 
 describe("the root guard, for the four populations", () => {
-  const session = (external: "supplier" | "partner" | null) =>
-    ({ external, user: {}, session: {}, platformFeatures: [] }) as unknown as SessionData;
+  const session = (external: "supplier" | "partner" | null, supplierAccess = false) =>
+    ({
+      external,
+      supplierAccess,
+      user: {},
+      session: {},
+      platformFeatures: [],
+    }) as unknown as SessionData;
 
   it("sends an anonymous visitor to login, except on public pages", () => {
     expect(authRedirect(null, "/")).toBeNull();
@@ -169,5 +176,37 @@ describe("the root guard, for the four populations", () => {
     expect(authRedirect(session(null), "/")).toBeNull();
     // A signed-in buyer may be the one who was invited.
     expect(authRedirect(session(null), "/partenaires/inscription/some-token")).toBeNull();
+  });
+
+  // One address, both sides (2026-12-28).
+  it("opens the supplier portal, and only it, to a buyer who also answers for a supplier", () => {
+    const both = session(null, true);
+    expect(authRedirect(both, "/portail")).toBeNull();
+    expect(authRedirect(both, "/portail/rfq/abc")).toBeNull();
+    expect(authRedirect(both, "/portail/acheteur")).toBeNull();
+    // Their own space stays theirs.
+    expect(authRedirect(both, "/")).toBeNull();
+    expect(authRedirect(both, "/demandes")).toBeNull();
+    // Never the Partner Hub.
+    expect(authRedirect(both, "/partenaires")).toBe("home");
+    expect(authRedirect(both, "/partenaires/dossier/abc")).toBe("home");
+  });
+});
+
+describe("who may answer for a supplier", () => {
+  it("is a supplier account, and a buyer's", () => {
+    expect(canAnswerForSupplier({ accountType: "supplier" })).toBe(true);
+    for (const accountType of ["individual", "organization", null, undefined, ""]) {
+      expect(canAnswerForSupplier({ accountType, platformRole: "user" })).toBe(true);
+    }
+    expect(canAnswerForSupplier({ accountType: "individual" })).toBe(true);
+  });
+
+  it("is never a partner, an unknown account type, or OSI's staff", () => {
+    expect(canAnswerForSupplier({ accountType: "partner" })).toBe(false);
+    expect(canAnswerForSupplier({ accountType: "something-else" })).toBe(false);
+    for (const platformRole of ["owner", "admin", "manager", "analyst"]) {
+      expect(canAnswerForSupplier({ accountType: "individual", platformRole })).toBe(false);
+    }
   });
 });

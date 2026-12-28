@@ -35,6 +35,12 @@ export const Route = createFileRoute("/api/portal/file/$id")({
             params.id,
           );
         }
+        if (!row) {
+          // …or the document of a contract their supplier is a party to: a
+          // party's own contract is a file (2026-12-28).
+          const { contractFileForSupplier } = await import("@/server/signatures");
+          row = await contractFileForSupplier(session, params.id);
+        }
         if (!row) return Response.json({ error: "not found" }, { status: 404 });
 
         const bytes = await storage.openFileStream(row.storageKey);

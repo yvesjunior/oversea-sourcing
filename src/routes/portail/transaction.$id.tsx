@@ -2,10 +2,12 @@ import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
 import { ArrowLeft } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { DossierRoom } from "@/components/osi/DossierRoom";
+import { OwnContractCard } from "@/components/osi/OwnContractCard";
 import {
   completeMyMilestoneFn,
   getMyContractsFn,
   getMyDossierFn,
+  getMyPartyContractStateFn,
   planMyMilestoneFn,
   postMyMessageFn,
   startMyThreadFn,
@@ -20,11 +22,12 @@ import {
 // supplier is not a party to reads as one that does not exist.
 export const Route = createFileRoute("/portail/transaction/$id")({
   loader: async ({ params }) => {
-    const [view, contracts] = await Promise.all([
+    const [view, contracts, ownContract] = await Promise.all([
       getMyDossierFn({ data: { id: params.id } }),
       getMyContractsFn({ data: { dealId: params.id } }),
+      getMyPartyContractStateFn({ data: { dealId: params.id } }),
     ]);
-    return { view, contracts: contracts ?? [] };
+    return { view, contracts: contracts ?? [], ownContract };
   },
   head: () => ({ meta: [{ title: "Dossier | Portail fournisseur OSI" }] }),
   component: SupplierDossier,
@@ -33,7 +36,7 @@ export const Route = createFileRoute("/portail/transaction/$id")({
 function SupplierDossier() {
   const { t } = useTranslation();
   const router = useRouter();
-  const { view, contracts } = Route.useLoaderData();
+  const { view, contracts, ownContract } = Route.useLoaderData();
   const refresh = () => void router.invalidate();
 
   const back = (
@@ -56,6 +59,15 @@ function SupplierDossier() {
     <section className="space-y-4">
       {back}
       <Contracts contracts={contracts} />
+      {/* The supplier's own contract (2026-12-28). */}
+      <OwnContractCard
+        state={ownContract}
+        endpoint="/api/portal/party-contract"
+        dealId={view.deal.id}
+        onCreated={(contractId) =>
+          void router.navigate({ to: "/portail/contrat/$id", params: { id: contractId } })
+        }
+      />
       <DossierRoom
         view={view}
         fileUrl={(fileId) => `/api/portal/file/${fileId}`}

@@ -131,7 +131,11 @@ function Registration() {
         <p className="mt-2 text-sm text-muted-foreground">
           {t("portalSignup.attachedText", { supplier: invitation.supplierName })}
         </p>
-        <p className="mt-4 text-sm">{signInLink}</p>
+        <p className="mt-4 text-sm">
+          <Link to="/portail" className="font-medium text-gold underline-offset-4 hover:underline">
+            {t("portalSignup.openPortal")}
+          </Link>
+        </p>
       </section>
     );
   }
@@ -148,18 +152,31 @@ function Registration() {
   }
 
   const attach = invitation.offer === "attach";
+  // A buyer's account taking a supplier's seat (2026-12-28): no new account,
+  // but the supplier terms, which that account has never accepted.
+  const buyerAttach = attach && invitation.buyerAccount;
+  const asksTerms = !attach || buyerAttach;
   return (
     <section className="card-surface mx-auto w-full max-w-lg p-6">
       <h1 className="font-display text-xl font-semibold">
-        {attach ? t("portalSignup.attachTitle") : t("portalSignup.title")}
+        {buyerAttach
+          ? t("portalSignup.buyerAttachTitle")
+          : attach
+            ? t("portalSignup.attachTitle")
+            : t("portalSignup.title")}
       </h1>
       <p className="mt-2 text-sm text-muted-foreground">
-        {attach
-          ? t("portalSignup.attachIntro", {
+        {buyerAttach
+          ? t("portalSignup.buyerAttachIntro", {
               supplier: invitation.supplierName,
               email: invitation.email,
             })
-          : t("portalSignup.intro", { supplier: invitation.supplierName })}
+          : attach
+            ? t("portalSignup.attachIntro", {
+                supplier: invitation.supplierName,
+                email: invitation.email,
+              })
+            : t("portalSignup.intro", { supplier: invitation.supplierName })}
       </p>
 
       <form className="mt-5 space-y-4" onSubmit={(e) => void submit(e)}>
@@ -211,14 +228,16 @@ function Registration() {
                 {t("portalSignup.passwordHint", { min: MIN_PASSWORD })}
               </p>
             </div>
-            <TermsAcceptance
-              key={encodeAcceptances(terms.owed)}
-              documents={terms.documents}
-              lang={lang}
-              value={termsState}
-              onChange={setTermsState}
-            />
           </>
+        )}
+        {asksTerms && (
+          <TermsAcceptance
+            key={encodeAcceptances(terms.owed)}
+            documents={terms.documents}
+            lang={lang}
+            value={termsState}
+            onChange={setTermsState}
+          />
         )}
 
         {refusal && (
@@ -232,7 +251,7 @@ function Registration() {
           variant="gold"
           disabled={
             pending ||
-            (!attach && terms.owed.length > 0 && !(termsState.read && termsState.accepted))
+            (asksTerms && terms.owed.length > 0 && !(termsState.read && termsState.accepted))
           }
           className="w-full"
         >

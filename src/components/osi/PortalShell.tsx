@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
-import { useRouter } from "@tanstack/react-router";
-import { LogOut } from "lucide-react";
+import { Link, useRouter } from "@tanstack/react-router";
+import { ArrowLeftRight, LogOut } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
 import { LegalFooter } from "@/components/osi/LegalFooter";
@@ -51,6 +51,23 @@ export function PortalShell({
               <span className="hidden truncate text-sm text-muted-foreground sm:inline">
                 {session.user.name || session.user.email}
               </span>
+              {/* One address, both sides (2026-12-28). A buyer who also
+                  answers for a supplier goes back to their own space; a
+                  supplier's person may open one. Never on the Partner Hub. */}
+              {surface === "supplier" && session.supplierAccess && (
+                <Button asChild variant="outline" size="sm">
+                  <Link to="/">
+                    <ArrowLeftRight className="size-4" /> {t("portal.toBuyerSpace")}
+                  </Link>
+                </Button>
+              )}
+              {surface === "supplier" && session.external === "supplier" && (
+                <Button asChild variant="outline" size="sm">
+                  <Link to="/portail/acheteur">
+                    <ArrowLeftRight className="size-4" /> {t("portal.openBuyerSpace")}
+                  </Link>
+                </Button>
+              )}
               <Button type="button" variant="ghost" size="sm" onClick={() => void signOut()}>
                 <LogOut className="size-4" /> {t("portal.signOut")}
               </Button>

@@ -25,6 +25,7 @@ import { Route as SoumissionsRouteImport } from './routes/soumissions'
 import { Route as TransactionsRouteImport } from './routes/transactions'
 import { Route as ApiContractFileRouteImport } from './routes/api/contract-file'
 import { Route as ApiDossierDocumentRouteImport } from './routes/api/dossier-document'
+import { Route as ApiPartyContractRouteImport } from './routes/api/party-contract'
 import { Route as ApiQuoteDocumentRouteImport } from './routes/api/quote-document'
 import { Route as ApiSourceUploadRouteImport } from './routes/api/source-upload'
 import { Route as ApiUploadRouteImport } from './routes/api/upload'
@@ -48,10 +49,12 @@ import { Route as InvitationIdRouteImport } from './routes/invitation.$id'
 import { Route as LegalSlugRouteImport } from './routes/legal/$slug'
 import { Route as PartenairesIndexRouteImport } from './routes/partenaires/index'
 import { Route as PortailIndexRouteImport } from './routes/portail/index'
+import { Route as PortailAcheteurRouteImport } from './routes/portail/acheteur'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
 import { Route as ApiFilesIdRouteImport } from './routes/api/files/$id'
 import { Route as ApiPartnerMilestoneProofRouteImport } from './routes/api/partner/milestone-proof'
 import { Route as ApiPortalMilestoneProofRouteImport } from './routes/api/portal/milestone-proof'
+import { Route as ApiPortalPartyContractRouteImport } from './routes/api/portal/party-contract'
 import { Route as ApiPortalQuoteDocumentRouteImport } from './routes/api/portal/quote-document'
 import { Route as DemandesIdPackRouteImport } from './routes/demandes/$id_.pack'
 import { Route as DemandesIdRapportRouteImport } from './routes/demandes/$id_.rapport'
@@ -143,6 +146,11 @@ const ApiContractFileRoute = ApiContractFileRouteImport.update({
 const ApiDossierDocumentRoute = ApiDossierDocumentRouteImport.update({
   id: '/api/dossier-document',
   path: '/api/dossier-document',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPartyContractRoute = ApiPartyContractRouteImport.update({
+  id: '/api/party-contract',
+  path: '/api/party-contract',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiQuoteDocumentRoute = ApiQuoteDocumentRouteImport.update({
@@ -260,6 +268,11 @@ const PortailIndexRoute = PortailIndexRouteImport.update({
   path: '/portail/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const PortailAcheteurRoute = PortailAcheteurRouteImport.update({
+  id: '/portail/acheteur',
+  path: '/portail/acheteur',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiAuthSplatRoute = ApiAuthSplatRouteImport.update({
   id: '/api/auth/$',
   path: '/api/auth/$',
@@ -279,6 +292,11 @@ const ApiPartnerMilestoneProofRoute =
 const ApiPortalMilestoneProofRoute = ApiPortalMilestoneProofRouteImport.update({
   id: '/api/portal/milestone-proof',
   path: '/api/portal/milestone-proof',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPortalPartyContractRoute = ApiPortalPartyContractRouteImport.update({
+  id: '/api/portal/party-contract',
+  path: '/api/portal/party-contract',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiPortalQuoteDocumentRoute = ApiPortalQuoteDocumentRouteImport.update({
@@ -361,6 +379,7 @@ export interface FileRoutesByFullPath {
   '/transactions': typeof TransactionsRoute
   '/api/contract-file': typeof ApiContractFileRoute
   '/api/dossier-document': typeof ApiDossierDocumentRoute
+  '/api/party-contract': typeof ApiPartyContractRoute
   '/api/quote-document': typeof ApiQuoteDocumentRoute
   '/api/source-upload': typeof ApiSourceUploadRoute
   '/api/upload': typeof ApiUploadRoute
@@ -380,6 +399,7 @@ export interface FileRoutesByFullPath {
   '/interne/verification': typeof InterneVerificationRoute
   '/invitation/$id': typeof InvitationIdRoute
   '/legal/$slug': typeof LegalSlugRoute
+  '/portail/acheteur': typeof PortailAcheteurRoute
   '/contrats/': typeof ContratsIndexRoute
   '/demandes/': typeof DemandesIndexRoute
   '/partenaires/': typeof PartenairesIndexRoute
@@ -388,6 +408,7 @@ export interface FileRoutesByFullPath {
   '/api/files/$id': typeof ApiFilesIdRoute
   '/api/partner/milestone-proof': typeof ApiPartnerMilestoneProofRoute
   '/api/portal/milestone-proof': typeof ApiPortalMilestoneProofRoute
+  '/api/portal/party-contract': typeof ApiPortalPartyContractRoute
   '/api/portal/quote-document': typeof ApiPortalQuoteDocumentRoute
   '/demandes/$id/pack': typeof DemandesIdPackRoute
   '/demandes/$id/rapport': typeof DemandesIdRapportRoute
@@ -418,6 +439,7 @@ export interface FileRoutesByTo {
   '/transactions': typeof TransactionsRoute
   '/api/contract-file': typeof ApiContractFileRoute
   '/api/dossier-document': typeof ApiDossierDocumentRoute
+  '/api/party-contract': typeof ApiPartyContractRoute
   '/api/quote-document': typeof ApiQuoteDocumentRoute
   '/api/source-upload': typeof ApiSourceUploadRoute
   '/api/upload': typeof ApiUploadRoute
@@ -437,6 +459,7 @@ export interface FileRoutesByTo {
   '/interne/verification': typeof InterneVerificationRoute
   '/invitation/$id': typeof InvitationIdRoute
   '/legal/$slug': typeof LegalSlugRoute
+  '/portail/acheteur': typeof PortailAcheteurRoute
   '/contrats': typeof ContratsIndexRoute
   '/demandes': typeof DemandesIndexRoute
   '/partenaires': typeof PartenairesIndexRoute
@@ -445,6 +468,7 @@ export interface FileRoutesByTo {
   '/api/files/$id': typeof ApiFilesIdRoute
   '/api/partner/milestone-proof': typeof ApiPartnerMilestoneProofRoute
   '/api/portal/milestone-proof': typeof ApiPortalMilestoneProofRoute
+  '/api/portal/party-contract': typeof ApiPortalPartyContractRoute
   '/api/portal/quote-document': typeof ApiPortalQuoteDocumentRoute
   '/demandes/$id/pack': typeof DemandesIdPackRoute
   '/demandes/$id/rapport': typeof DemandesIdRapportRoute
@@ -476,6 +500,7 @@ export interface FileRoutesById {
   '/transactions': typeof TransactionsRoute
   '/api/contract-file': typeof ApiContractFileRoute
   '/api/dossier-document': typeof ApiDossierDocumentRoute
+  '/api/party-contract': typeof ApiPartyContractRoute
   '/api/quote-document': typeof ApiQuoteDocumentRoute
   '/api/source-upload': typeof ApiSourceUploadRoute
   '/api/upload': typeof ApiUploadRoute
@@ -495,6 +520,7 @@ export interface FileRoutesById {
   '/interne/verification': typeof InterneVerificationRoute
   '/invitation/$id': typeof InvitationIdRoute
   '/legal/$slug': typeof LegalSlugRoute
+  '/portail/acheteur': typeof PortailAcheteurRoute
   '/contrats/': typeof ContratsIndexRoute
   '/demandes/': typeof DemandesIndexRoute
   '/partenaires/': typeof PartenairesIndexRoute
@@ -503,6 +529,7 @@ export interface FileRoutesById {
   '/api/files/$id': typeof ApiFilesIdRoute
   '/api/partner/milestone-proof': typeof ApiPartnerMilestoneProofRoute
   '/api/portal/milestone-proof': typeof ApiPortalMilestoneProofRoute
+  '/api/portal/party-contract': typeof ApiPortalPartyContractRoute
   '/api/portal/quote-document': typeof ApiPortalQuoteDocumentRoute
   '/demandes/$id_/pack': typeof DemandesIdPackRoute
   '/demandes/$id_/rapport': typeof DemandesIdRapportRoute
@@ -535,6 +562,7 @@ export interface FileRouteTypes {
     | '/transactions'
     | '/api/contract-file'
     | '/api/dossier-document'
+    | '/api/party-contract'
     | '/api/quote-document'
     | '/api/source-upload'
     | '/api/upload'
@@ -554,6 +582,7 @@ export interface FileRouteTypes {
     | '/interne/verification'
     | '/invitation/$id'
     | '/legal/$slug'
+    | '/portail/acheteur'
     | '/contrats/'
     | '/demandes/'
     | '/partenaires/'
@@ -562,6 +591,7 @@ export interface FileRouteTypes {
     | '/api/files/$id'
     | '/api/partner/milestone-proof'
     | '/api/portal/milestone-proof'
+    | '/api/portal/party-contract'
     | '/api/portal/quote-document'
     | '/demandes/$id/pack'
     | '/demandes/$id/rapport'
@@ -592,6 +622,7 @@ export interface FileRouteTypes {
     | '/transactions'
     | '/api/contract-file'
     | '/api/dossier-document'
+    | '/api/party-contract'
     | '/api/quote-document'
     | '/api/source-upload'
     | '/api/upload'
@@ -611,6 +642,7 @@ export interface FileRouteTypes {
     | '/interne/verification'
     | '/invitation/$id'
     | '/legal/$slug'
+    | '/portail/acheteur'
     | '/contrats'
     | '/demandes'
     | '/partenaires'
@@ -619,6 +651,7 @@ export interface FileRouteTypes {
     | '/api/files/$id'
     | '/api/partner/milestone-proof'
     | '/api/portal/milestone-proof'
+    | '/api/portal/party-contract'
     | '/api/portal/quote-document'
     | '/demandes/$id/pack'
     | '/demandes/$id/rapport'
@@ -649,6 +682,7 @@ export interface FileRouteTypes {
     | '/transactions'
     | '/api/contract-file'
     | '/api/dossier-document'
+    | '/api/party-contract'
     | '/api/quote-document'
     | '/api/source-upload'
     | '/api/upload'
@@ -668,6 +702,7 @@ export interface FileRouteTypes {
     | '/interne/verification'
     | '/invitation/$id'
     | '/legal/$slug'
+    | '/portail/acheteur'
     | '/contrats/'
     | '/demandes/'
     | '/partenaires/'
@@ -676,6 +711,7 @@ export interface FileRouteTypes {
     | '/api/files/$id'
     | '/api/partner/milestone-proof'
     | '/api/portal/milestone-proof'
+    | '/api/portal/party-contract'
     | '/api/portal/quote-document'
     | '/demandes/$id_/pack'
     | '/demandes/$id_/rapport'
@@ -707,6 +743,7 @@ export interface RootRouteChildren {
   TransactionsRoute: typeof TransactionsRoute
   ApiContractFileRoute: typeof ApiContractFileRoute
   ApiDossierDocumentRoute: typeof ApiDossierDocumentRoute
+  ApiPartyContractRoute: typeof ApiPartyContractRoute
   ApiQuoteDocumentRoute: typeof ApiQuoteDocumentRoute
   ApiSourceUploadRoute: typeof ApiSourceUploadRoute
   ApiUploadRoute: typeof ApiUploadRoute
@@ -726,6 +763,7 @@ export interface RootRouteChildren {
   InterneVerificationRoute: typeof InterneVerificationRoute
   InvitationIdRoute: typeof InvitationIdRoute
   LegalSlugRoute: typeof LegalSlugRoute
+  PortailAcheteurRoute: typeof PortailAcheteurRoute
   ContratsIndexRoute: typeof ContratsIndexRoute
   DemandesIndexRoute: typeof DemandesIndexRoute
   PartenairesIndexRoute: typeof PartenairesIndexRoute
@@ -734,6 +772,7 @@ export interface RootRouteChildren {
   ApiFilesIdRoute: typeof ApiFilesIdRoute
   ApiPartnerMilestoneProofRoute: typeof ApiPartnerMilestoneProofRoute
   ApiPortalMilestoneProofRoute: typeof ApiPortalMilestoneProofRoute
+  ApiPortalPartyContractRoute: typeof ApiPortalPartyContractRoute
   ApiPortalQuoteDocumentRoute: typeof ApiPortalQuoteDocumentRoute
   DemandesIdPackRoute: typeof DemandesIdPackRoute
   DemandesIdRapportRoute: typeof DemandesIdRapportRoute
@@ -860,6 +899,13 @@ declare module '@tanstack/react-router' {
       path: '/api/dossier-document'
       fullPath: '/api/dossier-document'
       preLoaderRoute: typeof ApiDossierDocumentRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/party-contract': {
+      id: '/api/party-contract'
+      path: '/api/party-contract'
+      fullPath: '/api/party-contract'
+      preLoaderRoute: typeof ApiPartyContractRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/quote-document': {
@@ -1023,6 +1069,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PortailIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/portail/acheteur': {
+      id: '/portail/acheteur'
+      path: '/portail/acheteur'
+      fullPath: '/portail/acheteur'
+      preLoaderRoute: typeof PortailAcheteurRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/auth/$': {
       id: '/api/auth/$'
       path: '/api/auth/$'
@@ -1049,6 +1102,13 @@ declare module '@tanstack/react-router' {
       path: '/api/portal/milestone-proof'
       fullPath: '/api/portal/milestone-proof'
       preLoaderRoute: typeof ApiPortalMilestoneProofRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/portal/party-contract': {
+      id: '/api/portal/party-contract'
+      path: '/api/portal/party-contract'
+      fullPath: '/api/portal/party-contract'
+      preLoaderRoute: typeof ApiPortalPartyContractRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/portal/quote-document': {
@@ -1155,6 +1215,7 @@ const rootRouteChildren: RootRouteChildren = {
   TransactionsRoute: TransactionsRoute,
   ApiContractFileRoute: ApiContractFileRoute,
   ApiDossierDocumentRoute: ApiDossierDocumentRoute,
+  ApiPartyContractRoute: ApiPartyContractRoute,
   ApiQuoteDocumentRoute: ApiQuoteDocumentRoute,
   ApiSourceUploadRoute: ApiSourceUploadRoute,
   ApiUploadRoute: ApiUploadRoute,
@@ -1174,6 +1235,7 @@ const rootRouteChildren: RootRouteChildren = {
   InterneVerificationRoute: InterneVerificationRoute,
   InvitationIdRoute: InvitationIdRoute,
   LegalSlugRoute: LegalSlugRoute,
+  PortailAcheteurRoute: PortailAcheteurRoute,
   ContratsIndexRoute: ContratsIndexRoute,
   DemandesIndexRoute: DemandesIndexRoute,
   PartenairesIndexRoute: PartenairesIndexRoute,
@@ -1182,6 +1244,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiFilesIdRoute: ApiFilesIdRoute,
   ApiPartnerMilestoneProofRoute: ApiPartnerMilestoneProofRoute,
   ApiPortalMilestoneProofRoute: ApiPortalMilestoneProofRoute,
+  ApiPortalPartyContractRoute: ApiPortalPartyContractRoute,
   ApiPortalQuoteDocumentRoute: ApiPortalQuoteDocumentRoute,
   DemandesIdPackRoute: DemandesIdPackRoute,
   DemandesIdRapportRoute: DemandesIdRapportRoute,

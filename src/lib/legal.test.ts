@@ -19,6 +19,7 @@ import {
   legalPath,
   nextAcceptanceFloor,
   openWhileAcceptancePending,
+  legalAudiences,
   owedAtSignup,
   parseInline,
   parseLegalBody,
@@ -78,6 +79,46 @@ describe("who accepts what", () => {
     expect(isAcceptedDocument("terms_client")).toBe(true);
     expect(isAcceptedDocument("terms_supplier")).toBe(true);
     expect(isAcceptedDocument("privacy")).toBe(true);
+  });
+});
+
+// One address, both sides (2026-12-28): a buyer who also answers for a
+// supplier owes what each of the two owes — each document once.
+describe("a buyer who also answers for a supplier", () => {
+  const published = {
+    terms_client: { version: 2, acceptanceFloor: 2 },
+    terms_supplier: { version: 2, acceptanceFloor: 2 },
+    privacy: { version: 2, acceptanceFloor: 2 },
+  };
+
+  it("is both populations — and staff are never given the second", () => {
+    expect(legalAudiences({ accountType: "individual", platformRole: "user" }, true)).toEqual([
+      "buyer",
+      "supplier",
+    ]);
+    expect(legalAudiences({ accountType: "individual", platformRole: "user" }, false)).toEqual([
+      "buyer",
+    ]);
+    expect(legalAudiences({ accountType: "individual", platformRole: "admin" }, true)).toEqual([
+      "staff",
+    ]);
+    expect(legalAudiences({ accountType: "supplier" }, true)).toEqual(["supplier"]);
+  });
+
+  it("owes the client terms, the supplier terms and the privacy policy, once each", () => {
+    expect(requiredDocuments(["buyer", "supplier"])).toEqual([
+      "terms_client",
+      "privacy",
+      "terms_supplier",
+    ]);
+    const accepted = [
+      { documentKey: "terms_client", version: 2 },
+      { documentKey: "privacy", version: 2 },
+    ];
+    expect(pendingAcceptances("buyer", published, accepted)).toEqual([]);
+    expect(pendingAcceptances(["buyer", "supplier"], published, accepted)).toEqual([
+      { key: "terms_supplier", version: 2 },
+    ]);
   });
 });
 

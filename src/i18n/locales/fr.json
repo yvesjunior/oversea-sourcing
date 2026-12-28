@@ -136,7 +136,8 @@
       "pack_ready": "Decision Pack prêt (les offres reçues vous sont présentées)",
       "pack_auto_released": "Decision Packs envoyés automatiquement, sans revue — équipe OSI",
       "portal_offer_received": "Offres déposées par les fournisseurs sur le portail — équipe OSI",
-      "portal_rfq_declined": "Appels d’offres déclinés par les fournisseurs sur le portail — équipe OSI"
+      "portal_rfq_declined": "Appels d’offres déclinés par les fournisseurs sur le portail — équipe OSI",
+      "contract_provided": "Contrat déposé par une partie (un client ou un fournisseur a déposé son propre contrat)"
     },
     "tabOrganisation": "Organisation",
     "orgInfoTitle": "Informations de l’organisation",
@@ -374,7 +375,8 @@
     "switchWorkspace": "Changer d'espace",
     "profileMenu": "Menu du profil",
     "designDark": "Passer au design sombre",
-    "designLight": "Passer au design clair"
+    "designLight": "Passer au design clair",
+    "supplierSpace": "Espace fournisseur"
   },
   "workspaceRoles": {
     "owner": "Propriétaire",
@@ -658,7 +660,8 @@
     "issue_resolved": "Un écart a été résolu",
     "issue_disputed": "Un écart est contesté",
     "milestone_booking": "Transport réservé",
-    "milestone_customs_cleared": "Marchandise dédouanée"
+    "milestone_customs_cleared": "Marchandise dédouanée",
+    "contract_provided": "Contrat {{number}} déposé par une partie et envoyé pour signature"
   },
   "stepsDemande": {
     "received": {
@@ -1032,7 +1035,8 @@
     "pack_ready": "Votre Decision Pack #{{id}} est prêt",
     "pack_auto_released": "Decision Pack #{{id}} envoyé automatiquement au client — {{offers}} offre(s) reçue(s)",
     "portal_offer_received": "Offre déposée sur le portail par {{supplier}} — demande #{{id}}",
-    "portal_rfq_declined": "{{supplier}} a décliné l’appel d’offres sur le portail — demande #{{id}}"
+    "portal_rfq_declined": "{{supplier}} a décliné l’appel d’offres sur le portail — demande #{{id}}",
+    "contract_provided": "Une partie a déposé son propre contrat — {{number}}"
   },
   "verificationAdmin": {
     "title": "Vérification des fournisseurs",
@@ -1208,7 +1212,9 @@
     "dossier.reception_confirmed": "Réception confirmée par le client",
     "dossier.closed": "Dossier clos",
     "legal.accepted": "Documents légaux acceptés",
-    "legal.published": "Document légal publié"
+    "legal.published": "Document légal publié",
+    "contract.provided": "Contrat déposé par une partie",
+    "account.buyer_space_opened": "Espace acheteur ouvert par un compte fournisseur"
   },
   "twofa": {
     "title": "Vérification en deux étapes",
@@ -1395,7 +1401,8 @@
     "type": {
       "mandate_osi_client": "Mandat OSI ↔ client",
       "purchase_order": "Commande acheteur ↔ fournisseur",
-      "label": "Type de contrat"
+      "label": "Type de contrat",
+      "party_contract": "Contrat d’une partie (acheteur ↔ fournisseur)"
     },
     "role": {
       "buyer": "Acheteur",
@@ -1467,7 +1474,8 @@
       "contract_redrafted": "Texte régénéré",
       "contract_sent": "Envoyé aux parties",
       "contract_signed": "Signature enregistrée",
-      "contract_reminded": "Relance envoyée"
+      "contract_reminded": "Relance envoyée",
+      "contract_provided": "Contrat déposé par une partie"
     },
     "refusal": {
       "forbidden": "Vous n'avez pas ce droit.",
@@ -1479,10 +1487,15 @@
       "not_draft": "Ce contrat n'est plus un brouillon.",
       "mandate_first": "Le bon de commande nomme le client et le fournisseur l’un à l’autre : il ne part qu’une fois le mandat signé par le client.",
       "not_pending": "Cette partie n'attend plus de signature.",
-      "not_found": "Introuvable."
+      "not_found": "Introuvable.",
+      "closed": "Ce dossier est clos."
     },
     "viewSignedDoc": "Voir",
-    "canSignInPortal": "Peut aussi signer dans son portail fournisseur."
+    "canSignInPortal": "Peut aussi signer dans son portail fournisseur.",
+    "providedBy": {
+      "buyer": "Document déposé par le client. OSI ne l’a ni rédigé ni révisé, et n’en est pas partie.",
+      "supplier": "Document déposé par le fournisseur. OSI ne l’a ni rédigé ni révisé, et n’en est pas partie."
+    }
   },
   "dealBox": {
     "title": "Dossier de transaction",
@@ -2109,7 +2122,9 @@
       "upload": "Le fichier n’a pas pu être envoyé.",
       "upload_413": "Fichier trop volumineux (10 Mo au plus), ou trop de fichiers à la fois.",
       "upload_415": "Format non accepté : PDF, PNG ou JPEG uniquement."
-    }
+    },
+    "toBuyerSpace": "Espace acheteur",
+    "openBuyerSpace": "Ouvrir un espace acheteur"
   },
   "portalSignup": {
     "title": "Créez votre compte fournisseur",
@@ -2126,8 +2141,8 @@
     "attachSubmit": "Rattacher à mon compte",
     "attachedTitle": "C’est fait",
     "attachedText": "{{supplier}} est maintenant rattaché à votre compte : connectez-vous pour voir l’appel d’offres.",
-    "conflictTitle": "Cette adresse a déjà un compte client",
-    "conflictText": "L’adresse {{email}} est déjà utilisée par un compte client OSI, qui ne peut pas servir de compte fournisseur. Répondez à l’appel d’offres par courriel, ou demandez-nous de l’envoyer à une autre adresse.",
+    "conflictTitle": "Cette adresse ne peut pas répondre pour un fournisseur",
+    "conflictText": "L’adresse {{email}} appartient à un compte partenaire ou à un membre de l’équipe OSI, qui ne peut pas répondre pour un fournisseur. Répondez à l’appel d’offres par courriel, ou demandez-nous de l’envoyer à une autre adresse.",
     "state": {
       "unknown": {
         "title": "Ce lien n’est pas valide",
@@ -2150,13 +2165,16 @@
       "unknown": "Ce lien n’est pas valide.",
       "expired": "Ce lien a expiré.",
       "used": "Ce lien a déjà servi.",
-      "conflict": "Cette adresse est déjà utilisée par un compte client.",
+      "conflict": "Cette adresse ne peut pas répondre pour un fournisseur.",
       "no_supplier": "Cet appel d’offres n’est rattaché à aucune fiche fournisseur. Répondez par courriel.",
       "weak_password": "Le mot de passe est trop court.",
       "name_required": "Indiquez votre nom.",
       "limited": "Trop de tentatives. Merci de patienter quelques minutes.",
-      "terms_required": "Lisez et acceptez les documents pour créer votre compte. S’ils viennent d’être mis à jour, relisez-les."
-    }
+      "terms_required": "Lisez et acceptez les documents pour continuer. S’ils viennent d’être mis à jour, relisez-les."
+    },
+    "buyerAttachTitle": "Vous avez déjà un compte OSI",
+    "buyerAttachIntro": "L’adresse {{email}} a déjà un compte acheteur. Rattachez-y {{supplier}} : le même compte sert aux deux espaces, et un bouton vous fait passer de l’un à l’autre. Votre espace acheteur ne change pas.",
+    "openPortal": "Ouvrir l’espace fournisseur"
   },
   "funnel": {
     "tab": "Réponses des fournisseurs",
@@ -2622,6 +2640,11 @@
       "sent": "À signer",
       "partially_signed": "En cours de signature",
       "signed": "Signé"
+    },
+    "document": "Le document",
+    "providedBy": {
+      "buyer": "Document déposé par le client. OSI ne l’a ni rédigé ni révisé.",
+      "supplier": "Document que vous avez déposé. Il a été transmis au client pour signature."
     }
   },
   "landing": {
@@ -2844,5 +2867,39 @@
     "notePlaceholder": "Ex. : correction d’une faute à l’article 4",
     "cancel": "Annuler",
     "confirm": "Publier"
+  },
+  "buyerSpace": {
+    "title": "Ouvrir un espace acheteur",
+    "intro": "Achetez aussi avec OSI, avec le même compte et la même adresse. Vous gardez votre espace fournisseur : un bouton vous fera passer de l’un à l’autre.",
+    "submit": "Ouvrir mon espace acheteur",
+    "free": "L’espace est gratuit pour commencer : une première demande est incluse.",
+    "already": "Ce compte a déjà un espace acheteur.",
+    "goToSpace": "Aller à l’espace acheteur",
+    "refused": {
+      "not_supplier": "Ce compte a déjà un espace acheteur, ou n’est pas un compte fournisseur.",
+      "company_name_required": "Saisissez le nom de votre entreprise.",
+      "company_name_taken": "Ce nom d’entreprise est déjà utilisé.",
+      "terms_required": "Lisez et acceptez les documents pour continuer. S’ils viennent d’être mis à jour, relisez-les."
+    }
+  },
+  "ownContract": {
+    "title": "Votre propre contrat",
+    "intro": "Vous avez votre propre contrat ? Déposez-le en PDF : il est transmis à l’autre partie et chacun le signe ici, avec la même preuve de signature que les autres contrats. OSI ne le rédige pas et ne le révise pas.",
+    "mandateFirst": "Disponible dès que le client a signé le mandat OSI : c’est à ce moment que le client et le fournisseur sont présentés l’un à l’autre.",
+    "file": "Fichier PDF (10 Mo au plus)",
+    "titleLabel": "Titre (facultatif)",
+    "titlePlaceholder": "ex. Contrat de fourniture",
+    "submit": "Déposer et envoyer pour signature",
+    "refused": {
+      "not_found": "Ce dossier est introuvable.",
+      "unauthorized": "Votre session a expiré : reconnectez-vous.",
+      "forbidden": "Votre accès est en lecture seule : vous ne pouvez pas déposer de contrat.",
+      "mandate_first": "Disponible dès que le client a signé le mandat OSI.",
+      "closed": "Ce dossier est clos : plus rien ne s’y signe.",
+      "no_file": "Choisissez un fichier PDF.",
+      "too_large": "Le fichier dépasse 10 Mo.",
+      "not_pdf": "Le contrat doit être un fichier PDF.",
+      "failed": "Le dépôt n’a pas abouti. Réessayez."
+    }
   }
 }

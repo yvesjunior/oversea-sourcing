@@ -12,6 +12,8 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import type { DossierView } from "@/lib/dossier";
 import { MILESTONE_KINDS, isMilestoneKind } from "@/lib/milestones";
+import type { PartyContractGate } from "@/lib/party-contract";
+import type { OpenBuyerSpaceResult } from "@/server/buyer-space";
 import type { DossierSummary, DossierWriteResult } from "@/server/dossier";
 import type { MilestoneWriteResult } from "@/server/milestones";
 import type { PortalRfqDetail, PortalRfqSummary, PortalWriteResult } from "@/server/portal";
@@ -22,6 +24,7 @@ import type {
 } from "@/server/signatures";
 
 export type {
+  OpenBuyerSpaceResult,
   PortalRfqDetail,
   PortalRfqSummary,
   PortalWriteResult,
@@ -274,4 +277,49 @@ export const completeMyMilestoneFn = createServerFn({ method: "POST" })
     if (!who || !isMilestoneKind(data.kind)) return { ok: false, reason: "not_found" };
     const { completeMilestone } = await import("@/server/milestones");
     return completeMilestone({ kind: "supplier", ...who }, data.dealId, data.kind, data.note);
+  });
+
+// ── the supplier's own contract (2026-12-28) ────────────────────────────────
+
+/**
+ * May the caller bring its own contract to this dossier, right now? `ok`, or
+ * why not — null for a dossier that is not theirs. The upload itself goes
+ * through /api/portal/party-contract, which asks again.
+ */
+export const getMyPartyContractStateFn = createServerFn({ method: "GET" })
+  .inputValidator(z.object({ dealId: z.string().min(1).max(100) }))
+  .handler(async ({ data }): Promise<PartyContractGate | null> => {
+    const who = await caller();
+    if (!who) return null;
+    const { partyContractState } = await import("@/server/party-contracts");
+    const state = await partyContractState({ kind: "supplier", ...who }, data.dealId);
+    return state === "not_found" || state === "forbidden" ? null : state;
+  });
+
+// ── one address, both sides (2026-12-28) ────────────────────────────────────
+
+/**
+ * A supplier's person opens a buyer space: their account becomes a workspace
+ * account, with its own workspace and trial plan, and keeps the suppliers it
+ * answers for. Their OWN account and nothing else — `openBuyerSpace` refuses
+ * anyone who is not a supplier account (a buyer already has a space).
+ */
+export const openBuyerSpaceFn = createServerFn({ method: "POST" })
+  .inputValidator(
+    z.object({
+      kind: z.enum(["individual", "organization"]),
+      companyName: z.string().trim().max(80).default(""),
+      // `terms_client@2,privacy@2` — see `encodeAcceptances` (src/lib/legal.ts).
+      legalAccepted: z.string().max(200).default(""),
+      legalRead: z.boolean().default(false),
+    }),
+  )
+  .handler(async ({ data }): Promise<OpenBuyerSpaceResult> => {
+    const who = await caller();
+    if (!who) return { ok: false, reason: "not_supplier" };
+    const [{ openBuyerSpace }, { getRequest }] = await Promise.all([
+      import("@/server/buyer-space"),
+      import("@tanstack/react-start/server"),
+    ]);
+    return openBuyerSpace({ userId: who.userId, ...data, headers: getRequest().headers });
   });

@@ -1375,9 +1375,10 @@ workspace, on a plan. Since 2026-11-18 there are two more, and they are not:
 | **`partner`** | someone at a partner (V21) | **none** | **none** | the Partner Hub, `/partenaires` (V23) |
 
 **An external account can do nothing a customer can.** It belongs to no
-workspace and can never join or create one, has no plan and no quota, and its
-type is set at creation and never changes (`/update-user` refuses it; the
-organisation endpoints refuse external sessions). The public signup creates
+workspace and can never join or create one, has no plan and no quota, and
+nobody can edit its type (`/update-user` refuses it; the organisation
+endpoints refuse external sessions). One door changes it, on purpose — a
+supplier account opening a buyer space, see *One address, both sides* below. The public signup creates
 buyer accounts only — **there is no unsolicited supplier signup**;
 `createExternalAccount` (`src/server/auth.ts`) has no route of its own, and
 what calls it is what vouches for the account (the RFQ invitation, V15).
@@ -1413,8 +1414,55 @@ decides.**
 **Routing** (`authRedirect`, in the root guard, before any loader runs): an
 external session opens `/portail` and the pages about its own account, and is
 sent to the portal from anywhere else; a buyer or staff member is sent home
-from the portal. The portal has its own shell — the app's sidebar is not
-theirs.
+from the portal — unless that buyer also answers for a supplier
+(`session.supplierAccess`), in which case `/portail` opens. The portal has its
+own shell — the app's sidebar is not theirs.
+
+#### One address, both sides (2026-12-28)
+
+Owner's list, priority 3: the same address for both portals, a button to go
+from one to the other, a customer who becomes a supplier. Until this, an RFQ
+sent to an address that held a customer account was refused and OSI had to
+find another address.
+
+**The shape: a person on both sides is a workspace account that also holds a
+`supplier_user` link.** There is no third account type and no second account.
+A pure `supplier` account is unchanged — no workspace, and the wall above
+still withholds its session from every customer function.
+
+- **The one rule** is `canAnswerForSupplier` (`src/lib/account-types.ts`): a
+  supplier account, or a workspace account whose stored platform role is
+  `user`. **Never OSI staff** — a staff member answering for a supplier would
+  be on both sides of the table OSI runs — and never a partner account.
+- **A customer follows an RFQ link** → `invitationOffer` answers `attach`
+  where it answered `conflict`. The page says « Vous avez déjà un compte
+  OSI », asks them to read and accept the **supplier** terms, and adds the
+  supplier to their account. Staff and partner addresses are still refused.
+  Partner Hub links are untouched: strict, as before.
+- **The switch.** The app's top bar shows « Espace fournisseur » to an account
+  with a supplier link; the portal shows « Espace acheteur » back. Same
+  session, no second sign-in. `requireSupplierSession` accepts that account,
+  so every portal function works for it, filtered by its own `supplierIds`
+  as for anyone else.
+- **A supplier opens a buyer space** — `/portail/acheteur`, behind « Ouvrir un
+  espace acheteur » in the portal: Basic or Pro, the company name for Pro,
+  the **client** terms and the privacy policy read and accepted.
+  `openBuyerSpace` (`src/server/buyer-space.ts`) is **the one place an
+  account's type changes**: `supplier` → `individual` / `organization`, a
+  workspace on the trial plan from `provisionWorkspace` (the same function the
+  public signup uses — `src/server/workspace-provision.ts`), the open sessions
+  pointed at it and their Redis copies purged, audit
+  `account.buyer_space_opened`. The supplier links stay.
+- **Legal.** `legalAudiences` returns both audiences for such an account, so
+  it owes `terms_client`, `terms_supplier` and `privacy` — the supplier terms
+  are asked when the link is attached, the client terms when the space is
+  opened, and a new version of either is asked again like anyone's.
+
+**Known limit — one person on both sides of the same dossier.** Nothing stops
+a buyer whose own address is also a contact of the supplier they chose from
+being the buyer *and* the supplier's person on one dossier, and signing both
+lines of a contract. It takes OSI sending that RFQ to the buyer's address;
+no guard was added.
 
 ### How a supplier gets an account — the RFQ link, and nothing else (V15)
 
@@ -1432,8 +1480,9 @@ with exactly that address, already verified.
 - **What a valid link offers depends on who already holds its address**
   (`invitationOffer`): nobody → the form creates a supplier account; a
   supplier account → the invitation is **attached** to it, no second account;
-  a customer account → refused and explained (an account's type never changes,
-  so OSI must send the RFQ to another address).
+  a customer account → **attached** too since 2026-12-28, after the supplier
+  terms (*One address, both sides*, above); OSI staff or a partner account →
+  refused and explained.
 - **A second contact of the same supplier**, redeeming their own link, joins
   the same supplier: two accounts, one `supplier_id`.
 - A used, expired or unknown link says which and offers sign-in. It shows no
@@ -1974,6 +2023,53 @@ a countersigned PDF, and the switch is the way back.
 - **One trail.** A portal signature and a recorded PDF write the same
   `contract_event` (`contract.signed`) and recompute the status from the same
   rows; they differ in `detail.method` (`in_platform` / `manual_upload`).
+
+### A party brings its own contract (2026-12-28)
+
+Owner's list, priority 5: a supplier or a client can upload their own
+contract to be signed. Until this, every contract was written by OSI's staff
+from a template; a party could attach a file to a dossier, never have it
+signed.
+
+**A third contract type, `party_contract`** (`src/lib/contract-types.ts`):
+the buyer and the supplier are its parties, **OSI is not**. It is `provided`
+— brought, not prepared — so it is never "required" and never shows as
+missing on a dossier.
+
+- **Who and where.** The buyer, from the dossier page (`/dossiers/$id`, card
+  « Votre propre contrat »); the supplier's person, from the portal dossier
+  (`/portail/transaction/$id`). One component, `OwnContractCard`, two
+  endpoints: `POST /api/party-contract` (workspace session, the dossier's own
+  workspace) and `POST /api/portal/party-contract` (`requireSupplierSession`,
+  the dossier's own supplier). Both end in `submitPartyContract`
+  (`src/server/party-contracts.ts`).
+- **When — `partyContractGate`** (`src/lib/party-contract.ts`): `closed` on a
+  closed or cancelled dossier; `mandate_first` until the supplier is revealed
+  to the buyer **and** the buyer disclosed to the supplier, i.e. until the
+  buyer has signed the OSI mandate (a contract names both sides, and before
+  that neither may read the other's name — the card says so instead of
+  showing the form); `ok` after.
+- **What.** A PDF, 10 MB at most, checked by its declared type **and** its
+  first bytes (`%PDF-`). An optional title; the file name otherwise.
+- **No staff review.** The contract is created **sent**, not as a draft: the
+  text is the party's, OSI neither writes nor revises it, and both pages say
+  so (« OSI ne l'a ni rédigé ni révisé, et n'en est pas partie »). Staff are
+  told in the bell (`contract_provided`, permission `contracts`, no email)
+  and see it in the contract centre like any other.
+- **Where it lands.** `contract.file_id` + `contract.provided_by` (migration
+  0072). The file belongs to the buyer's workspace: the buyer and staff read
+  it through `/api/files/$id`, the supplier through `/api/portal/file/$id`
+  (`contractFileForSupplier` — only a contract their supplier is a party to,
+  on a disclosed dossier).
+- **Signing is the existing signing.** Each side signs its own line the way
+  it signs any contract — the buyer in the app, the supplier in the portal
+  (or a countersigned PDF recorded by staff); same `contract_event` trail,
+  same status computation, `signed` at 2/2. The other side is notified with
+  `contract_to_sign`. The dossier goes `open → contracting` and its timeline
+  gets `contract.provided`.
+
+`namesBothSides(type)` replaces the three places that asked "is this a
+purchase order?" to decide whether a contract names the buyer to the supplier.
 
 ## 2 · How a request works
 
@@ -3916,6 +4012,7 @@ erDiagram
 | `supplier_performance` | ✅ 2026-11-19 (0067, Phase V · V31) — what happened on a CLOSED dossier, as facts about its supplier: one row per closed deal (unique `deal_id`), append-only. `response_hours`, `supplier_steps_planned` / `_late`, `delivered_late`, `satisfaction`, `issues_raised` / `_resolved` / `_disputed`, `closed_at`; `supplier_id` set null with a name snapshot. No score column: KPI #1 derives its adjustment from these rows each time it ranks |
 | `document` (V25 columns) | ✅ 2026-11-19 (0064) — `deal_id`, `shared_with` (jsonb: the parties that may read it — the buyer included only when listed), `version` + `supersedes_id` (a new version is a new row), `label`; kind `dossier`. `deal.buyer_disclosed_at` + `buyer_disclosed_by_name` (0064): decision D6's disclosure, null until the step is taken |
 | `request_supplier_alias` | ✅ 2026-12-28 (0071) — the number a supplier wears on a request while a buyer may not read its name: `request_id`, `supplier_id` (not a foreign key: the number outlives the supplier row), `number`; unique per (request, supplier) and per (request, number). Also `deal.supplier_revealed_at` — set once, by the buyer's signature on the mandate. |
+| `contract` (party-contract columns) | 🟡 2026-12-28 (0072, built, not deployed) — `file_id` (the PDF a party brought; FK `file`, set null on delete) and `provided_by` (`buyer` \| `supplier`). Both null on every contract OSI prepares. |
 
 **Not yet built:** `order_milestone` (P7), `payment` (P9), `message_thread`
 (P10), and the supplier satellites (capabilities, certifications, contacts,

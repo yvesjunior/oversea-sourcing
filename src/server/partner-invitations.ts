@@ -67,7 +67,7 @@ export async function invitePartnerUser(
     where: eq(schema.user.email, email),
     columns: { id: true, accountType: true },
   });
-  if (invitationOffer(holder ? holder.accountType : null, "partner") === "conflict") {
+  if (invitationOffer(holder ?? null, "partner") === "conflict") {
     return { ok: false, reason: "conflict" };
   }
   if (holder) {
@@ -182,8 +182,7 @@ export async function viewPartnerInvitation(token: string): Promise<PartnerInvit
   });
   return {
     state,
-    offer:
-      state === "valid" ? invitationOffer(holder ? holder.accountType : null, "partner") : null,
+    offer: state === "valid" ? invitationOffer(holder ?? null, "partner") : null,
     partnerName: partner.name,
     email: invitation.email,
     contactName: partner.contactEmail === invitation.email ? partner.contactName : null,
@@ -240,7 +239,7 @@ export async function redeemPartnerInvitation(input: {
       .select({ id: schema.user.id, accountType: schema.user.accountType, name: schema.user.name })
       .from(schema.user)
       .where(eq(schema.user.email, invitation.email));
-    const offer = invitationOffer(holder ? holder.accountType : null, "partner");
+    const offer = invitationOffer(holder ?? null, "partner");
     if (offer === "conflict") return { ok: false, reason: "conflict" };
 
     let userId: string;

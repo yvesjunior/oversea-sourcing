@@ -136,7 +136,8 @@
       "pack_ready": "Decision Pack ready (the offers received are there to read)",
       "pack_auto_released": "Decision Packs sent automatically, without review — OSI staff",
       "portal_offer_received": "Offers entered by suppliers in the portal — OSI team",
-      "portal_rfq_declined": "Requests for quotation declined by suppliers in the portal — OSI team"
+      "portal_rfq_declined": "Requests for quotation declined by suppliers in the portal — OSI team",
+      "contract_provided": "Contract brought by a party (a client or a supplier uploaded their own contract)"
     },
     "tabOrganisation": "Organisation",
     "orgInfoTitle": "Organisation information",
@@ -374,7 +375,8 @@
     "switchWorkspace": "Switch workspace",
     "profileMenu": "Profile menu",
     "designDark": "Switch to dark design",
-    "designLight": "Switch to light design"
+    "designLight": "Switch to light design",
+    "supplierSpace": "Supplier space"
   },
   "workspaceRoles": {
     "owner": "Owner",
@@ -658,7 +660,8 @@
     "issue_resolved": "A discrepancy was resolved",
     "issue_disputed": "A discrepancy is disputed",
     "milestone_booking": "Transport booked",
-    "milestone_customs_cleared": "Goods cleared through customs"
+    "milestone_customs_cleared": "Goods cleared through customs",
+    "contract_provided": "Contract {{number}} brought by a party and sent for signature"
   },
   "stepsDemande": {
     "received": {
@@ -1032,7 +1035,8 @@
     "pack_ready": "Your Decision Pack #{{id}} is ready",
     "pack_auto_released": "Decision Pack #{{id}} sent to the client automatically — {{offers}} offer(s) received",
     "portal_offer_received": "Offer entered in the portal by {{supplier}} — request #{{id}}",
-    "portal_rfq_declined": "{{supplier}} declined the request for quotation in the portal — request #{{id}}"
+    "portal_rfq_declined": "{{supplier}} declined the request for quotation in the portal — request #{{id}}",
+    "contract_provided": "A party uploaded their own contract — {{number}}"
   },
   "verificationAdmin": {
     "title": "Supplier verification",
@@ -1208,7 +1212,9 @@
     "dossier.reception_confirmed": "Reception confirmed by the client",
     "dossier.closed": "Dossier closed",
     "legal.accepted": "Legal documents accepted",
-    "legal.published": "Legal document published"
+    "legal.published": "Legal document published",
+    "contract.provided": "Contract brought by a party",
+    "account.buyer_space_opened": "Buyer space opened by a supplier account"
   },
   "twofa": {
     "title": "Two-step verification",
@@ -1395,7 +1401,8 @@
     "type": {
       "mandate_osi_client": "OSI ↔ client mandate",
       "purchase_order": "Buyer ↔ supplier order",
-      "label": "Contract type"
+      "label": "Contract type",
+      "party_contract": "A party's own contract (buyer ↔ supplier)"
     },
     "role": {
       "buyer": "Buyer",
@@ -1467,7 +1474,8 @@
       "contract_redrafted": "Text regenerated",
       "contract_sent": "Sent to the parties",
       "contract_signed": "Signature recorded",
-      "contract_reminded": "Reminder sent"
+      "contract_reminded": "Reminder sent",
+      "contract_provided": "Contract brought by a party"
     },
     "refusal": {
       "forbidden": "You do not have that right.",
@@ -1479,10 +1487,15 @@
       "not_draft": "This contract is no longer a draft.",
       "mandate_first": "The purchase order names the client and the supplier to each other: it leaves only once the client has signed the mandate.",
       "not_pending": "This party is no longer awaiting signature.",
-      "not_found": "Not found."
+      "not_found": "Not found.",
+      "closed": "This dossier is closed."
     },
     "viewSignedDoc": "View",
-    "canSignInPortal": "Can also sign in its supplier portal."
+    "canSignInPortal": "Can also sign in its supplier portal.",
+    "providedBy": {
+      "buyer": "Document brought by the client. OSI neither wrote nor reviewed it, and is not a party to it.",
+      "supplier": "Document brought by the supplier. OSI neither wrote nor reviewed it, and is not a party to it."
+    }
   },
   "dealBox": {
     "title": "Transaction file",
@@ -2109,7 +2122,9 @@
       "upload": "The file could not be sent.",
       "upload_413": "File too large (10 MB at most), or too many files at once.",
       "upload_415": "Format not accepted: PDF, PNG or JPEG only."
-    }
+    },
+    "toBuyerSpace": "Buyer space",
+    "openBuyerSpace": "Open a buyer space"
   },
   "portalSignup": {
     "title": "Create your supplier account",
@@ -2126,8 +2141,8 @@
     "attachSubmit": "Attach to my account",
     "attachedTitle": "Done",
     "attachedText": "{{supplier}} is now attached to your account: sign in to see the request for quotation.",
-    "conflictTitle": "This address already has a customer account",
-    "conflictText": "The address {{email}} is already used by an OSI customer account, which cannot serve as a supplier account. Answer the request for quotation by email, or ask us to send it to another address.",
+    "conflictTitle": "This address cannot answer for a supplier",
+    "conflictText": "The address {{email}} belongs to a partner account or to a member of OSI’s team, which cannot answer for a supplier. Reply to the request for quotation by email, or ask us to send it to another address.",
     "state": {
       "unknown": {
         "title": "This link is not valid",
@@ -2150,13 +2165,16 @@
       "unknown": "This link is not valid.",
       "expired": "This link has expired.",
       "used": "This link has already been used.",
-      "conflict": "This address is already used by a customer account.",
+      "conflict": "This address cannot answer for a supplier.",
       "no_supplier": "This request for quotation is not attached to a supplier record. Please answer by email.",
       "weak_password": "The password is too short.",
       "name_required": "Please enter your name.",
       "limited": "Too many attempts. Please wait a few minutes.",
-      "terms_required": "Read and accept the documents to create your account. If they have just been updated, read them again."
-    }
+      "terms_required": "Read and accept the documents to continue. If they have just been updated, read them again."
+    },
+    "buyerAttachTitle": "You already have an OSI account",
+    "buyerAttachIntro": "The address {{email}} already has a buyer account. Attach {{supplier}} to it: the same account serves both spaces, and a button takes you from one to the other. Your buyer space does not change.",
+    "openPortal": "Open the supplier space"
   },
   "funnel": {
     "tab": "Supplier responses",
@@ -2622,6 +2640,11 @@
       "sent": "To sign",
       "partially_signed": "Being signed",
       "signed": "Signed"
+    },
+    "document": "The document",
+    "providedBy": {
+      "buyer": "Document brought by the client. OSI neither wrote nor reviewed it.",
+      "supplier": "Document you brought. It was sent to the client for signature."
     }
   },
   "landing": {
@@ -2844,5 +2867,39 @@
     "notePlaceholder": "E.g. typo fixed in article 4",
     "cancel": "Cancel",
     "confirm": "Publish"
+  },
+  "buyerSpace": {
+    "title": "Open a buyer space",
+    "intro": "Buy with OSI too, with the same account and the same address. You keep your supplier space: a button takes you from one to the other.",
+    "submit": "Open my buyer space",
+    "free": "The space is free to start: a first request is included.",
+    "already": "This account already has a buyer space.",
+    "goToSpace": "Go to the buyer space",
+    "refused": {
+      "not_supplier": "This account already has a buyer space, or is not a supplier account.",
+      "company_name_required": "Enter your company's name.",
+      "company_name_taken": "This company name is already in use.",
+      "terms_required": "Read and accept the documents to continue. If they have just been updated, read them again."
+    }
+  },
+  "ownContract": {
+    "title": "Your own contract",
+    "intro": "Do you have your own contract? Upload it as a PDF: it goes to the other party and each of you signs it here, with the same signature record as the other contracts. OSI neither writes nor reviews it.",
+    "mandateFirst": "Available once the client has signed the OSI mandate: that is when the client and the supplier are introduced to each other.",
+    "file": "PDF file (10 MB at most)",
+    "titleLabel": "Title (optional)",
+    "titlePlaceholder": "e.g. Supply agreement",
+    "submit": "Upload and send for signature",
+    "refused": {
+      "not_found": "This dossier cannot be found.",
+      "unauthorized": "Your session has expired: sign in again.",
+      "forbidden": "Your access is read-only: you cannot upload a contract.",
+      "mandate_first": "Available once the client has signed the OSI mandate.",
+      "closed": "This dossier is closed: nothing more is signed on it.",
+      "no_file": "Choose a PDF file.",
+      "too_large": "The file is larger than 10 MB.",
+      "not_pdf": "The contract must be a PDF file.",
+      "failed": "The upload did not go through. Try again."
+    }
   }
 }

@@ -22,6 +22,7 @@ import {
   isAcceptedDocument,
   isLegalDocumentKey,
   legalAudience,
+  legalAudiences,
   nextAcceptanceFloor,
   owedAtSignup,
   pendingAcceptances,
@@ -105,6 +106,16 @@ export async function documentsOwedAtSignup(
   return { owed, documents: owed.map(({ key }) => viewOf(key, current.get(key))) };
 }
 
+/** Does this account hold a supplier link? One indexed read. */
+export async function answersForSupplier(userId: string): Promise<boolean> {
+  const [link] = await db
+    .select({ id: schema.supplierUser.id })
+    .from(schema.supplierUser)
+    .where(eq(schema.supplierUser.userId, userId))
+    .limit(1);
+  return !!link;
+}
+
 /**
  * What this account still owes. Costs no query while nothing this population
  * accepts is published — which is every request until staff publish a text.
@@ -114,7 +125,11 @@ export async function pendingFor(account: {
   accountType?: string | null | undefined;
   platformRole?: string | null | undefined;
 }): Promise<AcceptanceRef[]> {
-  const audience = legalAudience(account);
+  // A buyer who also answers for a supplier owes both sets (2026-12-28).
+  const audience = legalAudiences(
+    account,
+    legalAudience(account) === "buyer" && (await answersForSupplier(account.id)),
+  );
   const published = await publishedState();
   const keys = requiredDocuments(audience).filter((key) => published[key]);
   if (keys.length === 0) return [];

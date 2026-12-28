@@ -19,18 +19,6 @@ const googleClientSecret = process.env["GOOGLE_CLIENT_SECRET"];
  *  (dev: localhost redirect works today; prod: needs domain + TLS first). */
 export const isGoogleEnabled = Boolean(googleClientId && googleClientSecret);
 
-function slugify(input: string): string {
-  return (
-    input
-      .toLowerCase()
-      .normalize("NFD")
-      .replace(/[̀-ͯ]/g, "")
-      .replace(/[^a-z0-9]+/g, "-")
-      .replace(/^-+|-+$/g, "")
-      .slice(0, 32) || "workspace"
-  );
-}
-
 const baseURL = process.env["BETTER_AUTH_URL"] ?? "http://localhost:3010";
 // Cloudflare serves the app on both the apex and www — trust both origins so
 // logins work regardless of which host the visitor landed on.
@@ -561,59 +549,11 @@ const rawAuth = betterAuth({
           const isOrganisation =
             intent.accountType === "organization" && !!intent.companyName?.trim();
 
-          const orgId = crypto.randomUUID();
-          const suffix = orgId.slice(0, 6);
-          const workspaceName = isOrganisation
-            ? intent.companyName!.trim().slice(0, 80)
-            : newUser.name || newUser.email.split("@")[0] || "Workspace";
-          await db.insert(schema.organization).values({
-            id: orgId,
-            name: workspaceName,
-            slug: `${slugify(isOrganisation ? workspaceName : (newUser.email.split("@")[0] ?? "workspace"))}-${suffix}`,
-            type: isOrganisation ? "enterprise" : "individual",
-            createdAt: new Date(),
+          const { provisionWorkspace } = await import("@/server/workspace-provision");
+          await provisionWorkspace(newUser, {
+            organisation: isOrganisation,
+            companyName: intent.companyName ?? null,
           });
-          await db.insert(schema.member).values({
-            id: crypto.randomUUID(),
-            organizationId: orgId,
-            userId: newUser.id,
-            role: "owner",
-            createdAt: new Date(),
-          });
-          // Put the new workspace on its trial plan. Without this the
-          // workspace has no subscription, resolvePlan falls back to the env
-          // defaults, and the daily quota is silently UNLIMITED — the
-          // migration only seeded subscriptions for workspaces that existed
-          // when it ran. Applies to every signup route, social included.
-          // Organisations start on org_trial (Free-like, 3 seats); the free
-          // fallback keeps a missing row from silently unlimiting anyone.
-          {
-            const { logAudit } = await import("@/server/audit");
-            await logAudit({
-              actorId: newUser.id,
-              actorName: newUser.name,
-              organizationId: orgId,
-              organizationName: workspaceName,
-              action: "account.created",
-              target: newUser.email,
-              detail: { accountType: isOrganisation ? "organization" : "individual" },
-            });
-          }
-          const planCode = isOrganisation ? "org_trial" : "free";
-          const trialPlan =
-            (await db.query.plan.findFirst({ where: eq(schema.plan.code, planCode) })) ??
-            (await db.query.plan.findFirst({ where: eq(schema.plan.code, "free") }));
-          if (trialPlan) {
-            await db
-              .insert(schema.subscription)
-              .values({
-                id: crypto.randomUUID(),
-                organizationId: orgId,
-                planId: trialPlan.id,
-                status: "active",
-              })
-              .onConflictDoNothing({ target: schema.subscription.organizationId });
-          }
         },
       },
     },

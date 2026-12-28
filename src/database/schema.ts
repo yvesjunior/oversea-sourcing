@@ -2563,7 +2563,10 @@ export const dealEvent = pgTable(
 /** v1 ships TWO types (owner 2026-08-29); the other five from the brief §5
  *  (transporteur, courtier, inspection, NDA, annexes) join later without
  *  touching callers — the mapping lives in src/lib/contract-types.ts. */
-export const CONTRACT_TYPES = ["mandate_osi_client", "purchase_order"] as const;
+/** `party_contract` (2026-12-28) is the odd one: a contract a PARTY brings —
+ *  the buyer's or the supplier's own document, uploaded as a file, never
+ *  drafted by OSI from a template. See src/server/party-contracts.ts. */
+export const CONTRACT_TYPES = ["mandate_osi_client", "purchase_order", "party_contract"] as const;
 export type ContractType = (typeof CONTRACT_TYPES)[number];
 
 export const CONTRACT_STATUSES = [
@@ -2621,6 +2624,12 @@ export const contract = pgTable(
     /** The rendered document (P5) — frozen at draft time. Null on contracts
      *  drafted before P5; the fiche offers staff a re-draft while `draft`. */
     content: jsonb("content").$type<ContractContent>(),
+    /** A party's own contract (2026-12-28): the document IS this file, as
+     *  the party uploaded it — there is no rendered text. Null on every
+     *  contract OSI drafts. */
+    fileId: text("file_id").references(() => file.id, { onDelete: "set null" }),
+    /** Which side brought the document. Null on every contract OSI drafts. */
+    providedBy: text("provided_by").$type<"buyer" | "supplier">(),
     /** Échéance. "Expired" is derived at READ time from this, no cron — the
      *  same rule the Recommandé tier follows. */
     dueAt: timestamp("due_at"),

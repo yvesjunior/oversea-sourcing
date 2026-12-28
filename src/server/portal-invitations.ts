@@ -13,6 +13,7 @@ import { and, eq, isNull } from "drizzle-orm";
 import { db } from "@/database";
 import * as schema from "@/database/schema";
 import {
+  attachesBuyer,
   invitationExpiry,
   invitationOffer,
   invitationState,
@@ -63,6 +64,10 @@ export type InvitationView = {
   state: InvitationState;
   /** Set when `state` is `valid`. */
   offer: InvitationOffer | null;
+  /** The address is a BUYER's account (2026-12-28): the link gives that
+   *  account the supplier's seat, and the form asks for the supplier terms
+   *  it has never accepted. */
+  buyerAccount: boolean;
   /** The supplier the link was sent to — shown so the reader knows what they
    *  are creating an account FOR. Null unless valid or used. */
   supplierName: string | null;
@@ -76,6 +81,7 @@ export type InvitationView = {
 const NOTHING: InvitationView = {
   state: "unknown",
   offer: null,
+  buyerAccount: false,
   supplierName: null,
   email: null,
   contactName: null,
@@ -124,12 +130,13 @@ export async function viewInvitation(token: string): Promise<InvitationView> {
     : null;
   const holder = await db.query.user.findFirst({
     where: eq(schema.user.email, invitation.email),
-    columns: { accountType: true },
+    columns: { accountType: true, platformRole: true },
   });
 
   return {
     state,
-    offer: state === "valid" ? invitationOffer(holder ? holder.accountType : null) : null,
+    offer: state === "valid" ? invitationOffer(holder ?? null) : null,
+    buyerAccount: state === "valid" && attachesBuyer(holder ?? null),
     supplierName: found.supplierName,
     email: invitation.email,
     contactName: contact?.name ?? null,
@@ -139,8 +146,8 @@ export async function viewInvitation(token: string): Promise<InvitationView> {
 
 export type RedeemResult =
   /** `created` = a new account, sign in with the password just chosen;
-   *  `attached` = an existing supplier account now also answers for this
-   *  supplier, sign in as usual. */
+   *  `attached` = an existing account — a supplier's, or a buyer's — now
+   *  also answers for this supplier, sign in as usual. */
   | { ok: true; outcome: "created" | "attached"; email: string }
   | {
       ok: false;
@@ -148,7 +155,8 @@ export type RedeemResult =
         | "unknown"
         | "expired"
         | "used"
-        /** The address belongs to a customer account (see `invitationOffer`). */
+        /** The address belongs to an account that may not answer for a
+         *  supplier: a partner's, or OSI's staff (see `invitationOffer`). */
         | "conflict"
         /** The RFQ names no supplier record to answer for. */
         | "no_supplier"
@@ -169,8 +177,9 @@ export async function redeemInvitation(input: {
   token: string;
   name: string;
   password: string;
-  /** What the form's reader read and accepted (2026-12-28) — only asked of,
-   *  and only recorded for, a NEW account. */
+  /** What the form's reader read and accepted (2026-12-28) — asked of, and
+   *  recorded for, a NEW account and a buyer's account taking a supplier's
+   *  seat. A supplier account invited again has accepted already. */
   legalAccepted: string;
   legalRead: boolean;
   headers: Headers;
@@ -194,19 +203,41 @@ export async function redeemInvitation(input: {
     if (!quote?.supplierId) return { ok: false, reason: "no_supplier" };
 
     const [holder] = await tx
-      .select({ id: schema.user.id, accountType: schema.user.accountType, name: schema.user.name })
+      .select({
+        id: schema.user.id,
+        accountType: schema.user.accountType,
+        platformRole: schema.user.platformRole,
+        name: schema.user.name,
+        locale: schema.user.locale,
+      })
       .from(schema.user)
       .where(eq(schema.user.email, invitation.email));
-    const offer = invitationOffer(holder ? holder.accountType : null);
+    const offer = invitationOffer(holder ?? null);
     if (offer === "conflict") return { ok: false, reason: "conflict" };
+    const buyerAccount = attachesBuyer(holder ?? null);
 
     let userId: string;
     let userName: string;
     if (offer === "attach") {
-      // Same address, already a supplier account: reaching this link proves
-      // the same mailbox the account was made from. No second account.
+      // Same address, already an account: reaching this link proves the same
+      // mailbox the account was made from. No second account.
       userId = holder!.id;
       userName = holder!.name;
+      if (buyerAccount) {
+        // A buyer's account has accepted the client terms, never the
+        // supplier's. No seat without them, at the versions published now.
+        const owed = await acceptanceGivenAtSignup("supplier", input.legalAccepted);
+        if (!owed) return { ok: false, reason: "terms_required" };
+        await recordAcceptances({
+          userId,
+          userName,
+          refs: owed,
+          locale: holder!.locale === "en" ? "en" : "fr",
+          source: "signup",
+          readToEnd: input.legalRead,
+          headers: input.headers,
+        });
+      }
     } else {
       const name = input.name.trim();
       if (name.length < 2) return { ok: false, reason: "name_required" };
@@ -263,7 +294,11 @@ export async function redeemInvitation(input: {
       actorName: userName,
       action: offer === "attach" ? "supplier.account_attached" : "supplier.account_created",
       target: quote.supplierName,
-      detail: { supplierId: quote.supplierId, quoteId: invitation.quoteId },
+      detail: {
+        supplierId: quote.supplierId,
+        quoteId: invitation.quoteId,
+        ...(buyerAccount ? { buyerAccount: true } : {}),
+      },
     });
     return {
       ok: true,

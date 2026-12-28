@@ -17,9 +17,23 @@
 // (`src/server/party-guard.ts`) — owner, 2026-11-18: "supplier cannot act as
 // workspace like a customer, the account type is supplier".
 //
-// The type is set when the account is created and is never changed: there is
-// no upgrading a supplier into a buyer, and a person who is both holds two
-// accounts.
+// ONE ADDRESS, BOTH SIDES (owner's meeting of 2026-12-07, built 2026-12-28).
+// A person who buys and who also answers for a supplier holds ONE account, a
+// workspace account, linked to that supplier (`supplier_user`):
+//
+//   a buyer invited by an RFQ link     the link attaches the supplier to the
+//                                      buyer's account — no second account;
+//   a supplier's person who wants to   opens a buyer space from the portal:
+//   buy                                the account becomes a workspace account
+//                                      and keeps its supplier links.
+//
+// The wall is where it was. In the app that person is a buyer and nothing
+// else; in the portal they have exactly what `requireSupplierSession` returns,
+// the suppliers they answer for. What changed is that the portal's guard
+// accepts a workspace account that holds such a link, and that a supplier
+// account can become a workspace account — by one named function, never
+// through `/update-user`. A staff account is never both: it reads every
+// workspace, and could not un-know that in a supplier's seat.
 
 export const WORKSPACE_ACCOUNT_TYPES = ["individual", "organization"] as const;
 export const EXTERNAL_ACCOUNT_TYPES = ["supplier", "partner"] as const;
@@ -48,6 +62,25 @@ export function externalKind(accountType: string | null | undefined): ExternalAc
 export function isExternalAccount(accountType: string | null | undefined): boolean {
   if (accountType === null || accountType === undefined || accountType === "") return false;
   return !(WORKSPACE_ACCOUNT_TYPES as readonly string[]).includes(accountType);
+}
+
+/**
+ * May this account answer for a supplier — hold `supplier_user` links, and
+ * open the portal with them?
+ *
+ * A supplier account, of course; and a buyer's (2026-12-28). Never a
+ * partner's, never an account type nobody recognises, and never OSI's staff:
+ * decided on the STORED platform role, as the legal documents are, because
+ * the effective one drops to `user` whenever staff stand in their personal
+ * workspace.
+ */
+export function canAnswerForSupplier(account: {
+  accountType?: string | null | undefined;
+  platformRole?: string | null | undefined;
+}): boolean {
+  if (externalKind(account.accountType) === "supplier") return true;
+  if (isExternalAccount(account.accountType)) return false;
+  return (account.platformRole ?? "user") === "user";
 }
 
 // ── where an external session may go ────────────────────────────────────────

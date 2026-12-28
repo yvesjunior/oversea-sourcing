@@ -4,6 +4,8 @@ import { ArrowLeft, Loader2 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
 import { DossierRoom } from "@/components/osi/DossierRoom";
+import { OwnContractCard } from "@/components/osi/OwnContractCard";
+import { getPartyContractStateFn } from "@/lib/contract-fns";
 import {
   addDossierPartnerFn,
   createDossierThreadFn,
@@ -27,7 +29,13 @@ import { completeMilestoneFn, planMilestoneFn } from "@/lib/milestone-fns";
 // /partenaires/transaction/$id: same component, their own guard and their own
 // functions.
 export const Route = createFileRoute("/dossiers/$id")({
-  loader: async ({ params }) => ({ page: await getDossierFn({ data: { id: params.id } }) }),
+  loader: async ({ params }) => {
+    const [page, ownContract] = await Promise.all([
+      getDossierFn({ data: { id: params.id } }),
+      getPartyContractStateFn({ data: { dealId: params.id } }),
+    ]);
+    return { page, ownContract };
+  },
   head: () => ({ meta: [{ title: "Dossier | OSI" }, { name: "robots", content: "noindex" }] }),
   component: DossierPageView,
 });
@@ -35,7 +43,7 @@ export const Route = createFileRoute("/dossiers/$id")({
 function DossierPageView() {
   const { t } = useTranslation();
   const router = useRouter();
-  const { page } = Route.useLoaderData();
+  const { page, ownContract } = Route.useLoaderData();
   const refresh = () => void router.invalidate();
 
   const back = (
@@ -71,6 +79,18 @@ function DossierPageView() {
           </Link>
         )}
       </div>
+      {/* The buyer's own contract (2026-12-28) — a buyer's page only: staff
+          are not a party to it, and read it under Contrats. */}
+      {view.audience === "buyer" && (
+        <OwnContractCard
+          state={ownContract}
+          endpoint="/api/party-contract"
+          dealId={view.deal.id}
+          onCreated={(contractId) =>
+            void router.navigate({ to: "/contrats/$id", params: { id: contractId } })
+          }
+        />
+      )}
       <DossierRoom
         view={view}
         // The workspace's own download route — which refuses a buyer a

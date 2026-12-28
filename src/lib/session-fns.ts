@@ -21,6 +21,11 @@ export type SessionData =
        *  no staff feature; the root guard sends it to `/portail` and nowhere
        *  else. Null for a workspace account, i.e. everyone before V03. */
       external: ExternalAccountType | null;
+      /** A WORKSPACE account that also answers for a supplier (2026-12-28):
+       *  one address, both sides. The portal is open to it beside the app,
+       *  and each shell offers the way to the other. Always false for an
+       *  external account — the portal is already all it has. */
+      supplierAccess: boolean;
     })
   | null;
 
@@ -100,6 +105,7 @@ export const getSessionFn = createServerFn({ method: "GET" }).handler(
           // shown as the kind with the least: it reaches the portal, where
           // `requireSupplierSession` grants it nothing.
           external: externalKind(account.accountType) ?? "supplier",
+          supplierAccess: false,
         },
         lang,
         design,
@@ -108,6 +114,13 @@ export const getSessionFn = createServerFn({ method: "GET" }).handler(
         cookieNotice,
       };
     }
+    // Does this buyer also answer for a supplier? Decided on the STORED role,
+    // before the effective one replaces it below: staff are never both.
+    const { canAnswerForSupplier } = await import("@/lib/account-types");
+    const { answersForSupplier } = await import("@/server/legal");
+    const supplierAccess =
+      canAnswerForSupplier(session.user as { accountType?: string; platformRole?: string }) &&
+      (await answersForSupplier(session.user.id));
     // The client sees the EFFECTIVE role (2026-08-27): staff powers exist
     // only while standing in the internal workspace, so all client-side
     // gating (sidebar, Vue globale tabs, route guards) follows the badge
@@ -148,6 +161,7 @@ export const getSessionFn = createServerFn({ method: "GET" }).handler(
         user: { ...session.user, platformRole: effective },
         platformFeatures,
         external: null,
+        supplierAccess,
       },
       lang,
       design,

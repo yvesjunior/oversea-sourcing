@@ -23,6 +23,9 @@ export type ContractTypeSpec = {
   /** Required on every deal, or only when its parties call for it? The two
    *  v1 types are unconditional; carrier and customs agreements will not be. */
   always: boolean;
+  /** Brought by a party as a file (2026-12-28), never drafted by OSI from a
+   *  template: no deal REQUIRES one, and nothing is "missing" without it. */
+  provided?: boolean;
 };
 
 export const CONTRACT_TYPE_SPECS: readonly ContractTypeSpec[] = [
@@ -39,6 +42,15 @@ export const CONTRACT_TYPE_SPECS: readonly ContractTypeSpec[] = [
     key: "purchase_order",
     parties: ["buyer", "supplier"],
     always: true,
+  },
+  {
+    // A party's own contract: the buyer's or the supplier's document, between
+    // the two of them. OSI neither writes it nor is a party to it.
+    type: "party_contract",
+    key: "party_contract",
+    parties: ["buyer", "supplier"],
+    always: false,
+    provided: true,
   },
 ];
 
@@ -58,9 +70,22 @@ export function requiredContracts(
   availableRoles: readonly ContractPartyRole[],
 ): readonly ContractTypeSpec[] {
   return CONTRACT_TYPE_SPECS.filter((spec) => {
+    if (spec.provided) return false;
     if (!spec.always) return spec.parties.every((role) => availableRoles.includes(role));
     return true;
   });
+}
+
+/**
+ * Does a contract of this type name the buyer and the supplier TO EACH
+ * OTHER? Every type but OSI's own mandate does — which is why none of them
+ * leaves, or is shown to the buyer, before the mandate is signed
+ * (2026-12-28). An unknown type is treated as one that does: hiding too much
+ * is the safe mistake.
+ */
+export function namesBothSides(type: ContractType): boolean {
+  const spec = contractTypeSpec(type);
+  return !spec || (spec.parties.includes("buyer") && spec.parties.includes("supplier"));
 }
 
 /** Required types that have no contract on the deal yet. */

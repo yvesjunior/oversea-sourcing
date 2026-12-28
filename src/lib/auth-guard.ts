@@ -1,5 +1,10 @@
 import { redirect } from "@tanstack/react-router";
-import { externalHome, externalMayOpen, isExternalSurfacePath } from "@/lib/account-types";
+import {
+  externalHome,
+  externalMayOpen,
+  isExternalSurfacePath,
+  isPortalPath,
+} from "@/lib/account-types";
 import { type PermissionKey } from "@/lib/roles";
 import type { SessionData } from "@/lib/session-fns";
 
@@ -62,7 +67,9 @@ export function enforceAuth(session: SessionData, pathname: string, href: string
  *               surface included → its own. Decided here, before any loader
  *               runs: the loaders of buyer pages call workspace functions,
  *               and those refuse an external session by throwing.
- *   workspace   everything except the two external surfaces → home.
+ *   workspace   everything except the two external surfaces → home. One
+ *               exception (2026-12-28): a buyer who also answers for a
+ *               supplier opens the supplier portal — never the Partner Hub.
  */
 export function authRedirect(
   session: SessionData,
@@ -75,7 +82,9 @@ export function authRedirect(
   }
   // A public page under a surface (the invitation links, V15 and V23) stays
   // open to a signed-in buyer or staff member: they may be the one invited.
-  if (isExternalSurfacePath(pathname) && !isPublicPath(pathname)) return "home";
+  if (isExternalSurfacePath(pathname) && !isPublicPath(pathname)) {
+    return isPortalPath(pathname) && session.supplierAccess ? null : "home";
+  }
   return null;
 }
 

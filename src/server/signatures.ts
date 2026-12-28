@@ -103,6 +103,11 @@ export type SupplierContractSummary = {
 export type SupplierContractView = SupplierContractSummary & {
   dealId: string;
   content: ContractContent | null;
+  /** A party's own contract (2026-12-28): the document is this file, read
+   *  through /api/portal/file — and which side brought it. Null on a
+   *  contract OSI drafted. */
+  document: { fileId: string; filename: string } | null;
+  providedBy: "buyer" | "supplier" | null;
   /** The parties as the contract names them. A contract is between named
    *  parties: whoever signs it reads who they are. */
   parties: Array<{
@@ -214,10 +219,18 @@ export async function readSupplierContract(
   const [[loaded], on] = await Promise.all([ownContracts(signer, { contractId }), enabled()]);
   if (!loaded) return null;
   const verdict = canSupplierSign(loaded.contract, loaded.own, signer, on);
+  const file = loaded.contract.fileId
+    ? await db.query.file.findFirst({
+        where: eq(schema.file.id, loaded.contract.fileId),
+        columns: { id: true, filename: true },
+      })
+    : undefined;
   return {
     ...summary(loaded, verdict),
     dealId: loaded.contract.dealId,
     content: loaded.contract.content,
+    document: file ? { fileId: file.id, filename: file.filename } : null,
+    providedBy: loaded.contract.providedBy,
     parties: loaded.parties.map((party) => ({
       role: party.role,
       name: party.name,
@@ -227,6 +240,26 @@ export async function readSupplierContract(
     })),
     refusal: verdict === "ok" ? null : verdict,
   };
+}
+
+/**
+ * The file of a contract the caller may read — a party's own contract, whose
+ * document IS a file (2026-12-28). The same test as reading the contract:
+ * a supplier line of theirs, sent, on a disclosed dossier. Null otherwise.
+ */
+export async function contractFileForSupplier(
+  signer: SupplierSigner,
+  fileId: string,
+): Promise<typeof schema.file.$inferSelect | null> {
+  const [contract] = await db
+    .select({ id: schema.contract.id })
+    .from(schema.contract)
+    .where(eq(schema.contract.fileId, fileId));
+  if (!contract) return null;
+  const [loaded] = await ownContracts(signer, { contractId: contract.id });
+  if (!loaded) return null;
+  const row = await db.query.file.findFirst({ where: eq(schema.file.id, fileId) });
+  return row ?? null;
 }
 
 export type SupplierSignResult =

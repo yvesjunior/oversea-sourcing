@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link, useRouter } from "@tanstack/react-router";
-import { Globe, LogIn, Menu, Moon, Sun } from "lucide-react";
+import { ArrowLeftRight, Globe, LogIn, Menu, Moon, Sun } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { resolveLanguage, setLanguageCookie } from "@/i18n/config";
 import { setDesignFn } from "@/lib/settings-fns";
@@ -55,6 +55,17 @@ export function TopBar({ session, design }: { session: SessionData; design: Desi
       </Sheet>
 
       <div className="ml-auto flex items-center gap-5">
+        {/* One address, both sides (2026-12-28): a buyer who also answers
+            for a supplier finds the supplier's space here. */}
+        {session?.supplierAccess && (
+          <Link
+            to="/portail"
+            className="flex items-center gap-2 rounded-lg border border-border px-3 py-1.5 text-xs font-semibold text-foreground transition-colors hover:border-gold/60"
+          >
+            <ArrowLeftRight className="size-3.5" />
+            <span className="hidden sm:inline">{t("topbar.supplierSpace")}</span>
+          </Link>
+        )}
         {session && <WorkspaceSwitcher />}
         <button
           type="button"

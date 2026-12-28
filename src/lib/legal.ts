@@ -99,9 +99,34 @@ const REQUIRED: Record<LegalAudience, readonly LegalDocumentKey[]> = {
   staff: [],
 };
 
-/** The documents this population accepts — once they are published. */
-export function requiredDocuments(audience: LegalAudience): readonly LegalDocumentKey[] {
-  return REQUIRED[audience];
+/**
+ * One population, or several: a buyer who also answers for a supplier
+ * (2026-12-28) is both, and owes what each of them owes.
+ */
+export type LegalAudiences = LegalAudience | readonly LegalAudience[];
+
+/**
+ * The populations an account belongs to. One — except a buyer's account that
+ * holds a supplier link, which accepts the supplier terms beside the client's.
+ * Staff stay staff: they are never given a supplier's seat.
+ */
+export function legalAudiences(
+  account: Parameters<typeof legalAudience>[0],
+  answersForSupplier: boolean,
+): readonly LegalAudience[] {
+  const own = legalAudience(account);
+  return own === "buyer" && answersForSupplier ? ["buyer", "supplier"] : [own];
+}
+
+/** The documents these populations accept — once they are published. Each
+ *  document once, in the order the populations are given. */
+export function requiredDocuments(audiences: LegalAudiences): readonly LegalDocumentKey[] {
+  const list = typeof audiences === "string" ? [audiences] : audiences;
+  const keys: LegalDocumentKey[] = [];
+  for (const audience of list) {
+    for (const key of REQUIRED[audience]) if (!keys.includes(key)) keys.push(key);
+  }
+  return keys;
 }
 
 /** Does any population accept this document? Publishing a new version of the
@@ -124,9 +149,9 @@ export type AcceptanceRef = { key: LegalDocumentKey; version: number };
  * that is published, at the version on the page today. A document nobody has
  * published is not asked — there is no text of OSI's to accept.
  */
-export function owedAtSignup(audience: LegalAudience, published: PublishedState): AcceptanceRef[] {
+export function owedAtSignup(audience: LegalAudiences, published: PublishedState): AcceptanceRef[] {
   const owed: AcceptanceRef[] = [];
-  for (const key of REQUIRED[audience]) {
+  for (const key of requiredDocuments(audience)) {
     const state = published[key];
     if (state) owed.push({ key, version: state.version });
   }
@@ -139,7 +164,7 @@ export function owedAtSignup(audience: LegalAudience, published: PublishedState)
  * later). The version it is then shown, and accepts, is today's.
  */
 export function pendingAcceptances(
-  audience: LegalAudience,
+  audience: LegalAudiences,
   published: PublishedState,
   accepted: readonly { documentKey: string; version: number }[],
 ): AcceptanceRef[] {

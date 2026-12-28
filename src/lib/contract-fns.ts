@@ -15,6 +15,8 @@ import type {
   ContractType,
 } from "@/database/schema";
 import { isStaleContent, type TemplateLocale } from "@/lib/contract-templates";
+import { namesBothSides } from "@/lib/contract-types";
+import type { PartyContractGate } from "@/lib/party-contract";
 import { contractFilter, signatureProgress, type ContractFilter } from "@/lib/deal-status";
 
 export type PartyView = {
@@ -75,6 +77,11 @@ export type ContractView = {
   /** True when `content` was rendered from an older template wording — staff
    *  may re-draft, but only while the contract is still a draft. */
   contentStale: boolean;
+  /** A party's own contract (2026-12-28): the document is this file — served
+   *  by /api/files/$id, which does its own tenancy check — and which side
+   *  brought it. Both null on a contract OSI drafted. */
+  document: { fileId: string; filename: string } | null;
+  providedBy: "buyer" | "supplier" | null;
   /** Derived, not stored. */
   filter: ContractFilter;
   signed: number;
@@ -122,6 +129,8 @@ function toView(
   /** V26: whether suppliers sign in the portal, and which ones have someone
    *  with an account. */
   portal: { enabled: boolean; withAccount: ReadonlySet<string> },
+  /** The names of the files that ARE a contract's document, by file id. */
+  filenames: ReadonlyMap<string, string>,
 ): ContractView {
   const progress = signatureProgress(parties);
   return {
@@ -143,6 +152,11 @@ function toView(
     createdAt: contract.createdAt.toISOString(),
     content: contract.content,
     contentStale: isStaleContent(contract.content),
+    document:
+      contract.fileId !== null && filenames.has(contract.fileId)
+        ? { fileId: contract.fileId, filename: filenames.get(contract.fileId) as string }
+        : null,
+    providedBy: contract.providedBy,
     filter: contractFilter(contract, parties, now),
     signed: progress.signed,
     requiredSignatures: progress.required,
@@ -272,9 +286,7 @@ export const getContractsFn = createServerFn({ method: "GET" }).handler(
         );
     const rows = lens
       ? allRows
-          .filter(
-            (r) => r.contract.type !== "purchase_order" || !identity.dealHiddenFrom(lens, r.deal),
-          )
+          .filter((r) => !namesBothSides(r.contract.type) || !identity.dealHiddenFrom(lens, r.deal))
           .map((r) => ({
             ...r,
             deal: { ...r.deal, supplierName: identity.dealSupplierName(lens, r.deal) },
@@ -316,6 +328,15 @@ export const getContractsFn = createServerFn({ method: "GET" }).handler(
       maySignForOsi: canSign,
       maySend: canSend2,
     };
+    // A party's own contract is a file: its name, for the page's link.
+    const fileIds = rows.map((r) => r.contract.fileId).filter((id): id is string => id !== null);
+    const files = fileIds.length
+      ? await db.query.file.findMany({
+          where: inArray(schema.file.id, fileIds),
+          columns: { id: true, filename: true },
+        })
+      : [];
+    const filenames = new Map(files.map((file) => [file.id, file.filename]));
     return {
       contracts: rows.map((r) =>
         toView(
@@ -327,6 +348,7 @@ export const getContractsFn = createServerFn({ method: "GET" }).handler(
           signer,
           rules,
           portal,
+          filenames,
         ),
       ),
       pendingDeals,
@@ -659,7 +681,7 @@ export const getRequestDealStatusFn = createServerFn({ method: "GET" })
       where: eq(schema.contract.dealId, deal.id),
     });
     const contracts = allContracts.filter(
-      (contract) => !hiddenDeal || contract.type !== "purchase_order",
+      (contract) => !hiddenDeal || !namesBothSides(contract.type),
     );
     const parties = contracts.length
       ? await db.query.contractParty.findMany({
@@ -697,6 +719,35 @@ export const getRequestDealStatusFn = createServerFn({ method: "GET" })
       missing,
       canDraft,
     };
+  });
+
+/**
+ * May the caller bring THEIR OWN contract to this dossier (2026-12-28)?
+ * `ok`, or why not; null when the dossier is not their workspace's, or when
+ * the caller is not a buyer with a working seat. The upload itself goes
+ * through /api/party-contract, which asks again.
+ */
+export const getPartyContractStateFn = createServerFn({ method: "GET" })
+  .inputValidator(z.object({ dealId: z.string().min(1).max(100) }))
+  .handler(async ({ data }): Promise<PartyContractGate | null> => {
+    const [{ requireWorkspaceRole }, { getRequest }, { partyContractState }] = await Promise.all([
+      import("@/server/workspace-guard"),
+      import("@tanstack/react-start/server"),
+      import("@/server/party-contracts"),
+    ]);
+    const caller = await requireWorkspaceRole(getRequest().headers, "viewer");
+    if (!caller) return null;
+    const state = await partyContractState(
+      {
+        kind: "buyer",
+        userId: caller.userId,
+        userName: caller.userName,
+        workspaceId: caller.workspaceId,
+        workspaceRole: caller.role,
+      },
+      data.dealId,
+    );
+    return state === "not_found" || state === "forbidden" ? null : state;
   });
 
 /** The contract's own trail (brief §3.2) — created, sent, each signature,
@@ -751,7 +802,7 @@ export const getContractEventsFn = createServerFn({ method: "GET" })
     // one of them for staff standing in the internal workspace.
     const isStaff = await effectiveHasPermission(session, "contracts");
     if (!isStaff && contract.organizationId !== caller.workspaceId) return [];
-    if (!isStaff && contract.type === "purchase_order") {
+    if (!isStaff && namesBothSides(contract.type)) {
       // Not listed to a buyer before the reveal, so not readable by id either.
       const { dealIsHiddenFromBuyer } = await import("@/server/supplier-identity");
       if (await dealIsHiddenFromBuyer(contract.dealId)) return [];

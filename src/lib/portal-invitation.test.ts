@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   INVITATION_TTL_DAYS,
   invitationExpiry,
+  attachesBuyer,
   invitationOffer,
   partnerRegistrationPath,
   invitationState,
@@ -36,13 +37,31 @@ describe("invitationOffer", () => {
   });
 
   it("attaches to a supplier account rather than making a second one", () => {
-    expect(invitationOffer("supplier")).toBe("attach");
+    expect(invitationOffer({ accountType: "supplier" })).toBe("attach");
+    expect(attachesBuyer({ accountType: "supplier" })).toBe(false);
   });
 
-  it("refuses when the address belongs to a customer, a partner, or anything else", () => {
-    for (const type of ["individual", "organization", "partner", "", "admin"]) {
-      expect(invitationOffer(type), type).toBe("conflict");
+  // One address, both sides (2026-12-28): a buyer invited by an RFQ link
+  // keeps their one account and gains the supplier's seat.
+  it("attaches to a buyer's account too, and says the form must ask the supplier terms", () => {
+    for (const accountType of ["individual", "organization", null, undefined, ""]) {
+      const holder = { accountType, platformRole: "user" };
+      expect(invitationOffer(holder), String(accountType)).toBe("attach");
+      expect(attachesBuyer(holder), String(accountType)).toBe(true);
     }
+    // A missing stored role reads as a user's.
+    expect(invitationOffer({ accountType: "individual" })).toBe("attach");
+  });
+
+  it("refuses a partner, OSI's staff, and an account type nobody recognises", () => {
+    expect(invitationOffer({ accountType: "partner" })).toBe("conflict");
+    expect(invitationOffer({ accountType: "admin" })).toBe("conflict");
+    for (const platformRole of ["owner", "admin", "manager", "analyst"]) {
+      const holder = { accountType: "individual", platformRole };
+      expect(invitationOffer(holder), platformRole).toBe("conflict");
+      expect(attachesBuyer(holder), platformRole).toBe(false);
+    }
+    expect(attachesBuyer(null)).toBe(false);
   });
 });
 
@@ -53,14 +72,15 @@ describe("invitationOffer, for a partner's link", () => {
   });
 
   it("attaches to a partner account", () => {
-    expect(invitationOffer("partner", "partner")).toBe("attach");
+    expect(invitationOffer({ accountType: "partner" }, "partner")).toBe("attach");
   });
 
-  // An account's type never changes: a supplier's address cannot become a
-  // partner's, any more than a customer's can.
+  // The Partner Hub stays strict: a supplier's address cannot become a
+  // partner's, and neither can a buyer's — one address serves the buyer's
+  // and the supplier's side, not a partner's.
   it("refuses a supplier's address, and a customer's", () => {
-    for (const type of ["supplier", "individual", "organization", "", "admin"]) {
-      expect(invitationOffer(type, "partner"), type).toBe("conflict");
+    for (const accountType of ["supplier", "individual", "organization", "", "admin"]) {
+      expect(invitationOffer({ accountType }, "partner"), accountType).toBe("conflict");
     }
   });
 

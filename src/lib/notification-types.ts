@@ -58,6 +58,10 @@ export const NOTIFICATION_TYPES = [
   { type: "contract_to_sign", hasEmail: true },
   /** Every mandatory signature is in — the contract is complete (P6). */
   { type: "contract_signed", hasEmail: true },
+  /** STAFF-facing (2026-12-28): a buyer or a supplier brought their own
+   *  contract to a dossier. OSI is not a party to it and did not review it —
+   *  which is exactly why staff are told it exists. */
+  { type: "contract_provided", hasEmail: false },
   /** STAFF-facing (2026-10-11): outbound mail is failing and messages are
    *  piling up in `mail_outbox`. Necessarily in-app ONLY — emailing someone
    *  to tell them email is broken is the one notification guaranteed not to
