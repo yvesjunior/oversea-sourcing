@@ -61,6 +61,35 @@ still read « Version provisoire, non publiée », no error in `web`'s log.
 accounts will be stopped at their next visit. Detail in "Legal pages,
 read-and-accept, and the editor in the dashboard" below.
 
+**Everything that was off on prod is ON since 2026-12-28** — a data change,
+not a deploy. Owner: "please stop set prod on default on feature we build,
+the idea is to have them rigth away not hide", then "Switch all on". Written
+by a script on the VM under the owner's account (this session cannot sign in
+on prod), each with the audit entry the product would have written; backup
+first (`osi-20261228-144658.sql.gz`, 31 M, `gzip -t` passed) and the script
+rehearsed on a copy of it.
+- `flow.pack_enabled` **on**. `rfq.reply_to` set to
+  **contact@osi-solutions.com** with it, because a batch refuses to leave
+  while that is empty — the address the product already gives buyers; nobody
+  confirmed in this session that the mailbox is read. Only `plan-internal`
+  includes quotes among the plans in use on prod (4 workspaces; the 9 free and
+  1 trial workspaces do not), so only their requests fork. The 27 existing
+  requests are all `report_ready` and stay there.
+- `contracts.supplier_signature` **on**. The reason it shipped off — whether
+  a signature given in the platform by an external party is sufficient
+  evidence — **has not been put to counsel**. No contract exists on prod yet.
+- Cookies page and legal notice **published**, version 1. The cookies page is
+  the built-in text. The legal notice is new and short: operator, contact
+  address, hosting, intellectual property, governing law — no legal form,
+  enterprise number or address, like the other texts.
+
+Read afterwards: the five `/legal/*` pages show « Version 1 » in French, the
+two new ones in English too; three `platform_setting` rows and five audit
+entries; no error in `web`, `worker` or `worker-research`. **Not exercised on
+prod: a request through the pack flow, or a supplier signing** — the settings
+page was not opened either (no sign-in). `pack.release_mode` is still
+`manual`, a mode and not a switch. The code defaults are unchanged (`off`).
+
 **Deploy #58 verification** — backup first (`osi-20261228-142642.sql.gz`, 31 M,
 `gzip -t` passed; uploads archive 85 B, not opened). Nothing in progress on
 prod at that moment: 26 requests, all `report_ready`, no pg-boss job `created`,
@@ -2561,7 +2590,7 @@ were looked at on `/signup` and on two legal pages only.
    server's location were not known and are to be added in a version 2, which
    need not ask anyone to accept again. The privacy policy states six years
    for an archived workspace, and nothing purges one yet. The cookies page
-   (real text) and the legal notice (placeholder) are unpublished. **A
+   and a short legal notice were published the same day. **A
    published version cannot be withdrawn**, only replaced.
 2. **Existing accounts** are stopped at their next visit once a document they
    owe is published. That includes the testers on prod.
