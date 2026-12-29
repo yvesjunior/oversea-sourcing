@@ -17,6 +17,7 @@
 
 import { and, asc, desc, eq, inArray, isNull } from "drizzle-orm";
 import { db } from "@/database";
+import { onOwnSide } from "@/lib/account-types";
 import * as schema from "@/database/schema";
 import {
   PARTY_ROLE_OF,
@@ -42,7 +43,7 @@ import { specForReading } from "@/server/spec";
 /** Who is asking — built by the callers, each from its own guard. */
 export type DossierReader = { userId: string; userName: string } & (
   | { kind: "workspace"; workspaceId: string; staff: boolean; locale?: string | null }
-  | { kind: "supplier"; supplierIds: string[] }
+  | { kind: "supplier"; supplierIds: string[]; ownWorkspaceIds: string[] }
   | { kind: "partner"; partnerIds: string[] }
 );
 
@@ -220,6 +221,9 @@ function audienceOf(
     return own ? { kind: "buyer", partyId: own.id } : null;
   }
   if (reader.kind === "supplier") {
+    // One person, one side: on a dossier of their own workspace the account
+    // is the buyer, and nothing here.
+    if (onOwnSide(reader.ownWorkspaceIds, deal.organizationId)) return null;
     const own = parties.find(
       (party) =>
         party.role === "supplier" &&
@@ -505,6 +509,9 @@ export async function listDossiers(reader: DossierReader): Promise<DossierSummar
             .from(schema.deal)
             .where(inArray(schema.deal.id, ids))
             .orderBy(desc(schema.deal.openedAt));
+    if (reader.kind === "supplier") {
+      deals = deals.filter((deal) => !onOwnSide(reader.ownWorkspaceIds, deal.organizationId));
+    }
   }
   if (deals.length === 0) return [];
   // Dossiers opened before V25 get their parties the first time they are

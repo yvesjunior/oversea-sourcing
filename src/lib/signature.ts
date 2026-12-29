@@ -181,3 +181,10 @@ export function canRemind(
   if (contract.status !== "sent" && contract.status !== "partially_signed") return false;
   return party.signatureStatus === "pending";
 }
+
+/** The key `suppliersWithAccount` answers with: a supplier has someone who
+ *  may sign in the portal FOR A GIVEN WORKSPACE's contract — the workspace's
+ *  own members do not count (one person, one side). */
+export function supplierAccountKey(workspaceId: string, supplierId: string): string {
+  return `${workspaceId}:${supplierId}`;
+}

@@ -100,7 +100,11 @@ function Registration() {
           // A version was published while the form was open: show it.
           setTermsState({ read: false, accepted: false });
         }
-        if (["unknown", "expired", "used", "conflict", "terms_required"].includes(result.reason)) {
+        if (
+          ["unknown", "expired", "used", "conflict", "own_request", "terms_required"].includes(
+            result.reason,
+          )
+        ) {
           await router.invalidate();
         }
         return;
@@ -143,9 +147,13 @@ function Registration() {
   if (invitation.offer === "conflict") {
     return (
       <section className="card-surface mx-auto w-full max-w-lg p-6">
-        <h1 className="font-display text-xl font-semibold">{t("portalSignup.conflictTitle")}</h1>
+        <h1 className="font-display text-xl font-semibold">
+          {t(invitation.ownRequest ? "portalSignup.ownRequestTitle" : "portalSignup.conflictTitle")}
+        </h1>
         <p className="mt-2 text-sm text-muted-foreground">
-          {t("portalSignup.conflictText", { email: invitation.email })}
+          {t(invitation.ownRequest ? "portalSignup.ownRequestText" : "portalSignup.conflictText", {
+            email: invitation.email,
+          })}
         </p>
       </section>
     );

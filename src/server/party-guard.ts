@@ -26,6 +26,10 @@ export type SupplierSession = {
   /** The suppliers this account answers for. Never empty: an account linked
    *  to no supplier has no session here at all. */
   supplierIds: string[];
+  /** The workspaces this account is a member of — none for a pure supplier
+   *  account. What belongs to one of them is NOT this session's to touch:
+   *  there the account is the buyer (`onOwnSide`, one person, one side). */
+  ownWorkspaceIds: string[];
 };
 
 /**
@@ -60,12 +64,18 @@ export async function requireSupplierSession(headers: Headers): Promise<Supplier
     .where(eq(schema.supplierUser.userId, session.user.id));
   if (links.length === 0) return null;
 
+  const memberships = await db
+    .select({ workspaceId: schema.member.organizationId })
+    .from(schema.member)
+    .where(eq(schema.member.userId, session.user.id));
+
   return {
     userId: session.user.id,
     userName: session.user.name,
     email: session.user.email,
     locale: account.locale ?? "fr",
     supplierIds: links.map((link) => link.supplierId),
+    ownWorkspaceIds: memberships.map((row) => row.workspaceId),
   };
 }
 

@@ -2170,11 +2170,14 @@
       "weak_password": "The password is too short.",
       "name_required": "Please enter your name.",
       "limited": "Too many attempts. Please wait a few minutes.",
-      "terms_required": "Read and accept the documents to continue. If they have just been updated, read them again."
+      "terms_required": "Read and accept the documents to continue. If they have just been updated, read them again.",
+      "own_request": "This request comes from your own workspace: you cannot answer it for the supplier."
     },
     "buyerAttachTitle": "You already have an OSI account",
     "buyerAttachIntro": "The address {{email}} already has a buyer account. Attach {{supplier}} to it: the same account serves both spaces, and a button takes you from one to the other. Your buyer space does not change.",
-    "openPortal": "Open the supplier space"
+    "openPortal": "Open the supplier space",
+    "ownRequestTitle": "This request comes from your own workspace",
+    "ownRequestText": "The address {{email}} belongs to the client who made this request. On one request, a person is either on the buyer’s side or on the supplier’s, never both. Someone else at the supplier can answer: ask us to send them the request for quotation, or reply by email."
   },
   "funnel": {
     "tab": "Supplier responses",

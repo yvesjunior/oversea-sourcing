@@ -17,12 +17,12 @@
 //     the SAME event as a recorded PDF does; they differ in `detail.method`
 //     and in nothing else.
 
-import { and, asc, eq, inArray } from "drizzle-orm";
+import { and, asc, eq, inArray, notInArray } from "drizzle-orm";
 import { db } from "@/database";
 import * as schema from "@/database/schema";
 import type { ContractContent } from "@/database/schema";
 import { signatureProgress, statusFromSignatures } from "@/lib/deal-status";
-import { canSupplierSign, type SupplierSignRefusal } from "@/lib/signature";
+import { canSupplierSign, supplierAccountKey, type SupplierSignRefusal } from "@/lib/signature";
 import { logAudit } from "@/server/audit";
 import { getSetting } from "@/server/platform-settings";
 
@@ -81,7 +81,14 @@ export async function notifyContractComplete(contractId: string): Promise<void> 
 // ── the supplier's side (V26) ───────────────────────────────────────────────
 
 /** Who is asking: what `requireSupplierSession` returned. */
-export type SupplierSigner = { userId: string; userName: string; supplierIds: string[] };
+export type SupplierSigner = {
+  userId: string;
+  userName: string;
+  supplierIds: string[];
+  /** The workspaces the account is a member of: a contract on one of their
+   *  dossiers is the account's as the BUYER, never here (`onOwnSide`). */
+  ownWorkspaceIds: string[];
+};
 
 /** A contract is the supplier's to read once it has LEFT OSI: a draft is an
  *  internal working copy, and a voided one is no longer a document. */
@@ -148,6 +155,9 @@ async function ownContracts(
         eq(schema.contractParty.role, "supplier"),
         inArray(schema.contractParty.supplierId, signer.supplierIds),
         inArray(schema.contract.status, [...VISIBLE]),
+        ...(signer.ownWorkspaceIds.length > 0
+          ? [notInArray(schema.deal.organizationId, signer.ownWorkspaceIds)]
+          : []),
         ...(filter.dealId ? [eq(schema.contract.dealId, filter.dealId)] : []),
         ...(filter.contractId ? [eq(schema.contract.id, filter.contractId)] : []),
       ),
@@ -344,15 +354,60 @@ export async function signAsSupplier(
 }
 
 /**
- * Do these suppliers have a person with an account? For the workspace's
- * contract page, which says how each party's signature can be obtained.
+ * The people who may act for a supplier on something that belongs to a
+ * workspace: everyone linked to the supplier, MINUS that workspace's own
+ * members (one person, one side — `onOwnSide`). The one answer both "who can
+ * sign in the portal" and "who is told" are read from. Asked for several
+ * (workspace, supplier) pairs at once: a staff list spans workspaces.
  */
-export async function suppliersWithAccount(supplierIds: readonly string[]): Promise<Set<string>> {
-  const ids = [...new Set(supplierIds)];
-  if (ids.length === 0) return new Set();
-  const rows = await db
-    .select({ supplierId: schema.supplierUser.supplierId })
-    .from(schema.supplierUser)
-    .where(inArray(schema.supplierUser.supplierId, ids));
-  return new Set(rows.map((row) => row.supplierId));
+async function supplierPeople(
+  lines: readonly { supplierId: string; workspaceId: string }[],
+): Promise<{ userId: string; supplierId: string; workspaceId: string }[]> {
+  const supplierIds = [...new Set(lines.map((line) => line.supplierId))];
+  const workspaceIds = [...new Set(lines.map((line) => line.workspaceId))];
+  if (supplierIds.length === 0) return [];
+  const [people, members] = await Promise.all([
+    db
+      .select({ userId: schema.supplierUser.userId, supplierId: schema.supplierUser.supplierId })
+      .from(schema.supplierUser)
+      .where(inArray(schema.supplierUser.supplierId, supplierIds)),
+    db
+      .select({ userId: schema.member.userId, workspaceId: schema.member.organizationId })
+      .from(schema.member)
+      .where(inArray(schema.member.organizationId, workspaceIds)),
+  ]);
+  const buyers = new Set(members.map((row) => supplierAccountKey(row.workspaceId, row.userId)));
+  const seen = new Set<string>();
+  const out: { userId: string; supplierId: string; workspaceId: string }[] = [];
+  for (const line of lines) {
+    for (const person of people) {
+      if (person.supplierId !== line.supplierId) continue;
+      if (buyers.has(supplierAccountKey(line.workspaceId, person.userId))) continue;
+      const key = `${line.workspaceId}:${line.supplierId}:${person.userId}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      out.push({ ...person, workspaceId: line.workspaceId });
+    }
+  }
+  return out;
+}
+
+/** The accounts to tell, for ONE supplier on ONE workspace's dossier. */
+export async function supplierPeopleFor(
+  supplierId: string,
+  workspaceId: string,
+): Promise<{ userId: string }[]> {
+  return supplierPeople([{ supplierId, workspaceId }]);
+}
+
+/**
+ * Which of these supplier lines have a person with an account who may sign
+ * in the portal? For the workspace's contract page, which says how each
+ * party's signature can be obtained. Keys are `supplierAccountKey`.
+ */
+export async function suppliersWithAccount(
+  lines: readonly { supplierId: string; workspaceId: string }[],
+): Promise<Set<string>> {
+  const people = await supplierPeople(lines);
+  return new Set(people.map((person) => supplierAccountKey(person.workspaceId, person.supplierId)));
 }

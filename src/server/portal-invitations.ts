@@ -68,6 +68,10 @@ export type InvitationView = {
    *  account the supplier's seat, and the form asks for the supplier terms
    *  it has never accepted. */
   buyerAccount: boolean;
+  /** The address belongs to the very client this request is from: there
+   *  they are the buyer, and the link is refused (`offer` is `conflict`) —
+   *  one person, one side. */
+  ownRequest: boolean;
   /** The supplier the link was sent to — shown so the reader knows what they
    *  are creating an account FOR. Null unless valid or used. */
   supplierName: string | null;
@@ -82,11 +86,30 @@ const NOTHING: InvitationView = {
   state: "unknown",
   offer: null,
   buyerAccount: false,
+  ownRequest: false,
   supplierName: null,
   email: null,
   contactName: null,
   locale: "fr",
 };
+
+/**
+ * Is this account a member of the workspace the request is from? Then the
+ * RFQ reached the buyer themself, and a supplier's seat on it is refused:
+ * one person, one side (`onOwnSide`).
+ */
+async function isTheClient(
+  userId: string,
+  workspaceId: string,
+  executor: Executor = db,
+): Promise<boolean> {
+  const [row] = await executor
+    .select({ id: schema.member.id })
+    .from(schema.member)
+    .where(and(eq(schema.member.userId, userId), eq(schema.member.organizationId, workspaceId)))
+    .limit(1);
+  return !!row;
+}
 
 async function find(token: string, executor: Executor = db) {
   const [row] = await executor
@@ -94,6 +117,7 @@ async function find(token: string, executor: Executor = db) {
       invitation: schema.rfqInvitation,
       supplierId: schema.quote.supplierId,
       supplierName: schema.quote.supplierName,
+      workspaceId: schema.quote.organizationId,
     })
     .from(schema.rfqInvitation)
     .innerJoin(schema.quote, eq(schema.quote.id, schema.rfqInvitation.quoteId))
@@ -130,13 +154,16 @@ export async function viewInvitation(token: string): Promise<InvitationView> {
     : null;
   const holder = await db.query.user.findFirst({
     where: eq(schema.user.email, invitation.email),
-    columns: { accountType: true, platformRole: true },
+    columns: { id: true, accountType: true, platformRole: true },
   });
+  const ownRequest =
+    state === "valid" && !!holder && (await isTheClient(holder.id, found.workspaceId));
 
   return {
     state,
-    offer: state === "valid" ? invitationOffer(holder ?? null) : null,
-    buyerAccount: state === "valid" && attachesBuyer(holder ?? null),
+    offer: state !== "valid" ? null : ownRequest ? "conflict" : invitationOffer(holder ?? null),
+    buyerAccount: state === "valid" && !ownRequest && attachesBuyer(holder ?? null),
+    ownRequest,
     supplierName: found.supplierName,
     email: invitation.email,
     contactName: contact?.name ?? null,
@@ -158,6 +185,8 @@ export type RedeemResult =
         /** The address belongs to an account that may not answer for a
          *  supplier: a partner's, or OSI's staff (see `invitationOffer`). */
         | "conflict"
+        /** The address belongs to the client this request is from. */
+        | "own_request"
         /** The RFQ names no supplier record to answer for. */
         | "no_supplier"
         | "weak_password"
@@ -197,7 +226,11 @@ export async function redeemInvitation(input: {
     }
 
     const [quote] = await tx
-      .select({ supplierId: schema.quote.supplierId, supplierName: schema.quote.supplierName })
+      .select({
+        supplierId: schema.quote.supplierId,
+        supplierName: schema.quote.supplierName,
+        workspaceId: schema.quote.organizationId,
+      })
       .from(schema.quote)
       .where(eq(schema.quote.id, invitation.quoteId));
     if (!quote?.supplierId) return { ok: false, reason: "no_supplier" };
@@ -214,6 +247,9 @@ export async function redeemInvitation(input: {
       .where(eq(schema.user.email, invitation.email));
     const offer = invitationOffer(holder ?? null);
     if (offer === "conflict") return { ok: false, reason: "conflict" };
+    if (holder && (await isTheClient(holder.id, quote.workspaceId, tx))) {
+      return { ok: false, reason: "own_request" };
+    }
     const buyerAccount = attachesBuyer(holder ?? null);
 
     let userId: string;

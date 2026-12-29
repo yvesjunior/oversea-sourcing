@@ -2170,11 +2170,14 @@
       "weak_password": "Le mot de passe est trop court.",
       "name_required": "Indiquez votre nom.",
       "limited": "Trop de tentatives. Merci de patienter quelques minutes.",
-      "terms_required": "Lisez et acceptez les documents pour continuer. S’ils viennent d’être mis à jour, relisez-les."
+      "terms_required": "Lisez et acceptez les documents pour continuer. S’ils viennent d’être mis à jour, relisez-les.",
+      "own_request": "Cette demande vient de votre propre espace : vous ne pouvez pas y répondre pour le fournisseur."
     },
     "buyerAttachTitle": "Vous avez déjà un compte OSI",
     "buyerAttachIntro": "L’adresse {{email}} a déjà un compte acheteur. Rattachez-y {{supplier}} : le même compte sert aux deux espaces, et un bouton vous fait passer de l’un à l’autre. Votre espace acheteur ne change pas.",
-    "openPortal": "Ouvrir l’espace fournisseur"
+    "openPortal": "Ouvrir l’espace fournisseur",
+    "ownRequestTitle": "Cette demande vient de votre propre espace",
+    "ownRequestText": "L’adresse {{email}} appartient au client qui a fait cette demande. Sur une même demande, une personne est soit du côté de l’acheteur, soit du côté du fournisseur, jamais des deux. Une autre personne chez le fournisseur peut répondre : demandez-nous de lui envoyer l’appel d’offres, ou répondez par courriel."
   },
   "funnel": {
     "tab": "Réponses des fournisseurs",

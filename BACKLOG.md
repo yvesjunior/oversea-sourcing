@@ -100,10 +100,24 @@ contract*.
   pass); the emails themselves (mail was silenced: `contract_to_sign` reuses
   the existing template); an account created through Google attaching a
   supplier; a signed-in screen on prod.
-- **Known limit, no guard added** — one person can be the buyer *and* the
-  supplier's person on the same dossier (their own address is a contact of
-  the supplier they chose) and sign both lines of a contract. Owner's call
-  whether to block it.
+- **One person, one side — BUILT 2026-12-28 after deploy #60, not deployed**
+  (owner: "Block it"). Deploy #60 left one person able to be the buyer *and*
+  the supplier's person on the same dossier and sign both lines. Now, on a
+  request or dossier of a workspace the account is a member of, the supplier
+  side is closed to it (`onOwnSide`): RFQs, dossier, messages, milestones,
+  contracts, uploads; the RFQ link itself is refused with its own message;
+  the buyer's own people are neither told to sign for the supplier nor
+  counted as "can sign in the portal". No migration. Checked: types, lint,
+  1161 tests (11 new, incl. a source test that every supplier-side module
+  reads `ownWorkspaceIds`); in the browser on a copy of prod (Redis on): a
+  buyer linked to her own dossier's supplier sees in the portal only the
+  *other* client's dossier; her own answers "introuvable" for the dossier,
+  its contract, its file (404), an upload (404) and a proof (404), while she
+  still reads and signs it as the buyer; staff see « Peut aussi signer dans
+  son portail » on the other client's contract and not on hers; a link sent
+  to the request's own client shows the refusal. **On prod until the next
+  deploy, the limit stands** — and nothing on prod can reach it yet (no
+  supplier account, no dossier).
 - **Guides** — the buyer guide and the staff training were updated the same
   day, after the deploy.
 

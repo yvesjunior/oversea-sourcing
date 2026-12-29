@@ -56,6 +56,7 @@ export const Route = createFileRoute("/api/portal/milestone-proof")({
             userId: session.userId,
             userName: session.userName,
             supplierIds: session.supplierIds,
+            ownWorkspaceIds: session.ownWorkspaceIds,
           },
           dealId,
           milestone,

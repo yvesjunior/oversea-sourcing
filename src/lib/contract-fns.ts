@@ -126,8 +126,8 @@ function toView(
     maySend: boolean;
   },
   rules: typeof import("@/lib/signature"),
-  /** V26: whether suppliers sign in the portal, and which ones have someone
-   *  with an account. */
+  /** V26: whether suppliers sign in the portal, and which supplier lines have
+   *  someone with an account who may (`supplierAccountKey`). */
   portal: { enabled: boolean; withAccount: ReadonlySet<string> },
   /** The names of the files that ARE a contract's document, by file id. */
   filenames: ReadonlyMap<string, string>,
@@ -185,7 +185,10 @@ function toView(
           rules.signatureWays(party.role, {
             supplierSignatureEnabled: portal.enabled,
             supplierHasAccount:
-              party.supplierId !== null && portal.withAccount.has(party.supplierId),
+              party.supplierId !== null &&
+              portal.withAccount.has(
+                rules.supplierAccountKey(contract.organizationId, party.supplierId),
+              ),
           }).inPlatform &&
           rules.mechanismFor(party.role) === "manual_upload",
       })),
@@ -319,7 +322,14 @@ export const getContractsFn = createServerFn({ method: "GET" }).handler(
     const portal = {
       enabled: (await getSetting("contracts.supplier_signature")) === "on",
       withAccount: await suppliersWithAccount(
-        parties.map((party) => party.supplierId).filter((id): id is string => id !== null),
+        rows.flatMap((r) =>
+          (byContract.get(r.contract.id) ?? [])
+            .filter((party) => party.supplierId !== null)
+            .map((party) => ({
+              supplierId: party.supplierId!,
+              workspaceId: r.contract.organizationId,
+            })),
+        ),
       ),
     };
     const signer = {

@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
   ACCOUNT_TYPES,
@@ -9,6 +11,7 @@ import {
   isExternalSurfacePath,
   isPartnerHubPath,
   isPortalPath,
+  onOwnSide,
 } from "@/lib/account-types";
 import { isPublicPath } from "@/lib/auth-guard";
 import { authRedirect } from "@/lib/auth-guard";
@@ -208,5 +211,67 @@ describe("who may answer for a supplier", () => {
     for (const platformRole of ["owner", "admin", "manager", "analyst"]) {
       expect(canAnswerForSupplier({ accountType: "individual", platformRole })).toBe(false);
     }
+  });
+});
+
+// ── one person, one side (2026-12-28) ───────────────────────────────────────
+
+describe("onOwnSide — where an account on both sides is the buyer", () => {
+  it("is true on a request or dossier of a workspace the account is a member of", () => {
+    expect(onOwnSide(["ws-a", "ws-b"], "ws-b")).toBe(true);
+  });
+
+  it("is false on anyone else's", () => {
+    expect(onOwnSide(["ws-a"], "ws-z")).toBe(false);
+  });
+
+  it("is false for a pure supplier account, which has no workspace", () => {
+    expect(onOwnSide([], "ws-a")).toBe(false);
+  });
+
+  it("is false when the thing belongs to no workspace", () => {
+    expect(onOwnSide(["ws-a"], null)).toBe(false);
+    expect(onOwnSide(["ws-a"], undefined)).toBe(false);
+  });
+});
+
+describe("the supplier side asks the question everywhere it reads by supplier", () => {
+  // Every module that turns a supplier session's `supplierIds` into rows must
+  // also leave out what belongs to the account's own workspace. A new
+  // supplier-side module that filters by `supplierIds` alone fails here.
+  const read = (path: string) => readFileSync(join(process.cwd(), path), "utf8");
+
+  it.each([
+    "src/server/portal.ts",
+    "src/server/dossier.ts",
+    "src/server/signatures.ts",
+    "src/server/party-contracts.ts",
+  ])("%s reads ownWorkspaceIds", (path) => {
+    expect(read(path)).toContain("ownWorkspaceIds");
+  });
+
+  it("the guard hands the account's workspaces to every caller", () => {
+    expect(read("src/server/party-guard.ts")).toContain("ownWorkspaceIds: memberships.map");
+  });
+
+  it("every route and function that builds a supplier caller passes them on", () => {
+    for (const path of [
+      "src/lib/portal-fns.ts",
+      "src/routes/api/portal/file.$id.ts",
+      "src/routes/api/portal/milestone-proof.ts",
+      "src/routes/api/portal/party-contract.ts",
+    ]) {
+      const source = read(path);
+      const built = source.split("supplierIds: session.supplierIds").length - 1;
+      const passed = source.split("ownWorkspaceIds: session.ownWorkspaceIds").length - 1;
+      expect(built, path).toBeGreaterThan(0);
+      expect(passed, path).toBe(built);
+    }
+  });
+
+  it("an invitation that reaches the request's own client is refused", () => {
+    const source = read("src/server/portal-invitations.ts");
+    expect(source).toContain('reason: "own_request"');
+    expect(source).toContain("isTheClient(holder.id, found.workspaceId)");
   });
 });

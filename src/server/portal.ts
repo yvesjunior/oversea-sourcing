@@ -15,7 +15,7 @@
 //
 // The pure rules are `src/lib/portal-rfq.ts`.
 
-import { and, desc, eq, inArray, isNotNull } from "drizzle-orm";
+import { and, desc, eq, inArray, isNotNull, notInArray } from "drizzle-orm";
 import { db } from "@/database";
 import * as schema from "@/database/schema";
 import { defaultQuoteValidUntil } from "@/lib/deal-status";
@@ -37,6 +37,9 @@ export type PortalCaller = {
   userId: string;
   userName: string;
   supplierIds: string[];
+  /** The workspaces the account is a member of: their requests are not this
+   *  caller's to answer (one person, one side — `onOwnSide`). */
+  ownWorkspaceIds: string[];
   locale: string;
 };
 
@@ -46,11 +49,16 @@ export type PortalCaller = {
  * report flow has no round, no deadline to show and no window to answer in —
  * it is not an RFQ of the portal's.
  */
-function theirs(supplierIds: string[]) {
+function theirs(caller: Pick<PortalCaller, "supplierIds" | "ownWorkspaceIds">) {
   return and(
-    inArray(schema.quote.supplierId, supplierIds),
+    inArray(schema.quote.supplierId, caller.supplierIds),
     isNotNull(schema.quote.roundId),
     isNotNull(schema.quote.sentAt),
+    // One person, one side: a request of the caller's own workspace is theirs
+    // as the BUYER, and no RFQ of the portal's.
+    ...(caller.ownWorkspaceIds.length > 0
+      ? [notInArray(schema.quote.organizationId, caller.ownWorkspaceIds)]
+      : []),
   );
 }
 
@@ -75,7 +83,10 @@ type Joined = {
   requestTitle: string;
 };
 
-async function joined(supplierIds: string[], quoteId?: string): Promise<Joined[]> {
+async function joined(
+  caller: Pick<PortalCaller, "supplierIds" | "ownWorkspaceIds">,
+  quoteId?: string,
+): Promise<Joined[]> {
   return db
     .select({
       quote: schema.quote,
@@ -86,7 +97,7 @@ async function joined(supplierIds: string[], quoteId?: string): Promise<Joined[]
     .from(schema.quote)
     .innerJoin(schema.rfqRound, eq(schema.rfqRound.id, schema.quote.roundId))
     .innerJoin(schema.request, eq(schema.request.id, schema.quote.requestId))
-    .where(quoteId ? and(theirs(supplierIds), eq(schema.quote.id, quoteId)) : theirs(supplierIds))
+    .where(quoteId ? and(theirs(caller), eq(schema.quote.id, quoteId)) : theirs(caller))
     .orderBy(desc(schema.rfqRound.closesAt));
 }
 
@@ -115,7 +126,7 @@ function summaryOf(row: Joined, title: string): PortalRfqSummary {
 
 /** The RFQs addressed to the caller's supplier(s), most recent deadline first. */
 export async function listRfqs(caller: PortalCaller): Promise<PortalRfqSummary[]> {
-  const rows = await joined(caller.supplierIds);
+  const rows = await joined(caller);
   return rows.map((row) => summaryOf(row, row.requestTitle));
 }
 
@@ -153,7 +164,7 @@ export async function readRfq(
   caller: PortalCaller,
   quoteId: string,
 ): Promise<PortalRfqDetail | null> {
-  const [row] = await joined(caller.supplierIds, quoteId);
+  const [row] = await joined(caller, quoteId);
   if (!row) return null;
 
   // The spec the round carried — what the email said, not what the request
@@ -257,7 +268,7 @@ async function lockTheirs(
   const [quote] = await tx
     .select()
     .from(schema.quote)
-    .where(and(theirs(caller.supplierIds), eq(schema.quote.id, quoteId)))
+    .where(and(theirs(caller), eq(schema.quote.id, quoteId)))
     .for("update");
   if (!quote?.roundId) return null;
   const [round] = await tx
@@ -426,7 +437,7 @@ export async function declineRfq(
  * window still open. Null otherwise. Shared by the portal's upload route.
  */
 export async function quoteForUpload(caller: PortalCaller, quoteId: string) {
-  const [row] = await joined(caller.supplierIds, quoteId);
+  const [row] = await joined(caller, quoteId);
   if (!row || !windowOpen(factsOf(row))) return null;
   return row.quote;
 }
@@ -442,6 +453,6 @@ export async function fileForDownload(caller: PortalCaller, fileId: string) {
     .from(schema.file)
     .innerJoin(schema.document, eq(schema.document.fileId, schema.file.id))
     .innerJoin(schema.quote, eq(schema.quote.id, schema.document.quoteId))
-    .where(and(eq(schema.file.id, fileId), theirs(caller.supplierIds)));
+    .where(and(eq(schema.file.id, fileId), theirs(caller)));
   return row?.file ?? null;
 }

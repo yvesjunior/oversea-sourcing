@@ -1458,11 +1458,38 @@ still withholds its session from every customer function.
   are asked when the link is attached, the client terms when the space is
   opened, and a new version of either is asked again like anyone's.
 
-**Known limit — one person on both sides of the same dossier.** Nothing stops
-a buyer whose own address is also a contact of the supplier they chose from
-being the buyer *and* the supplier's person on one dossier, and signing both
-lines of a contract. It takes OSI sending that RFQ to the buyer's address;
-no guard was added.
+**One person, one side** (owner, 2026-12-28: "Block it"). An account on both
+sides can face itself: its workspace made the request, and its own address is
+a contact of the supplier OSI asked. The rule is `onOwnSide`
+(`src/lib/account-types.ts`): **on a request or a dossier that belongs to a
+workspace the account is a member of, it is the buyer — and never also the
+supplier's person there.** Someone else at the supplier answers, or staff
+record the paper.
+
+- **How it holds.** `requireSupplierSession` returns `ownWorkspaceIds` (the
+  account's memberships; empty for a pure supplier account) beside
+  `supplierIds`, and every module that turns `supplierIds` into rows leaves
+  out what belongs to one of them: the RFQs (`theirs`, `src/server/portal.ts`),
+  the dossier and everything read through it — messages, milestones, proofs,
+  documents (`audienceOf`, `src/server/dossier.ts`), the contracts and their
+  file (`ownContracts`, `src/server/signatures.ts`), a party's own contract
+  (`ownDeal`, `src/server/party-contracts.ts`). Refused the usual way: it
+  reads as something that does not exist.
+- **The link.** An RFQ link that reaches a member of the very workspace the
+  request is from is refused before anything is attached — « Cette demande
+  vient de votre propre espace » (`own_request`).
+- **Who is told, who can sign.** `supplierPeople` (`src/server/signatures.ts`)
+  is the one list of the accounts that may act for a supplier *on a given
+  workspace's* dossier: the supplier's people minus that workspace's members.
+  `contract_to_sign` goes to them only, and the staff contract page says
+  « Peut aussi signer dans son portail » only when one exists.
+- **A test reads the source** (`account-types.test.ts`): each of those modules
+  must read `ownWorkspaceIds`, and every route or function that builds a
+  supplier caller must pass it on — a new supplier-side module that filters
+  by `supplierIds` alone fails the suite.
+- **What it does not cover.** Two different people of the same company, one
+  buying and one selling, are two accounts and are not stopped: the rule is
+  about one person, not about a company dealing with itself.
 
 ### How a supplier gets an account — the RFQ link, and nothing else (V15)
 

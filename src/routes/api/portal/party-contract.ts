@@ -41,6 +41,7 @@ export const Route = createFileRoute("/api/portal/party-contract")({
             userId: session.userId,
             userName: session.userName,
             supplierIds: session.supplierIds,
+            ownWorkspaceIds: session.ownWorkspaceIds,
           },
           { dealId, title: form.get("title"), upload: upload instanceof File ? upload : null },
         );

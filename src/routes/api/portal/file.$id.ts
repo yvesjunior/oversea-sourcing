@@ -31,6 +31,7 @@ export const Route = createFileRoute("/api/portal/file/$id")({
               userId: session.userId,
               userName: session.userName,
               supplierIds: session.supplierIds,
+              ownWorkspaceIds: session.ownWorkspaceIds,
             },
             params.id,
           );

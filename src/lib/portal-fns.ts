@@ -44,6 +44,7 @@ async function caller() {
     userId: session.userId,
     userName: session.userName,
     supplierIds: session.supplierIds,
+    ownWorkspaceIds: session.ownWorkspaceIds,
     locale: session.locale,
   };
 }

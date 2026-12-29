@@ -17,6 +17,7 @@
 import { eq, sql } from "drizzle-orm";
 import { db } from "@/database";
 import * as schema from "@/database/schema";
+import { onOwnSide } from "@/lib/account-types";
 import { formatContractNumber } from "@/lib/contract-types";
 import {
   checkPartyContractUpload,
@@ -38,7 +39,13 @@ export type ContractProvider =
       workspaceId: string;
       workspaceRole: string;
     }
-  | { kind: "supplier"; userId: string; userName: string; supplierIds: readonly string[] };
+  | {
+      kind: "supplier";
+      userId: string;
+      userName: string;
+      supplierIds: readonly string[];
+      ownWorkspaceIds: readonly string[];
+    };
 
 type DealRow = typeof schema.deal.$inferSelect;
 
@@ -53,6 +60,8 @@ async function ownDeal(provider: ContractProvider, dealId: string): Promise<Deal
   if (provider.kind === "buyer") {
     return deal.organizationId === provider.workspaceId ? deal : null;
   }
+  // One person, one side: on their own workspace's dossier they are the buyer.
+  if (onOwnSide(provider.ownWorkspaceIds, deal.organizationId)) return null;
   return deal.supplierId !== null && provider.supplierIds.includes(deal.supplierId) ? deal : null;
 }
 
@@ -258,10 +267,10 @@ async function tellTheOthers(
   } else if (deal.supplierId) {
     // The supplier's side: every person who answers for it. One with no
     // account is reached on paper, by staff — who are told just below.
-    const people = await db
-      .select({ userId: schema.supplierUser.userId })
-      .from(schema.supplierUser)
-      .where(eq(schema.supplierUser.supplierId, deal.supplierId));
+    // Not the buyer's own people, should one of them also be linked to this
+    // supplier: there they are the buyer, and the link below would refuse them.
+    const { supplierPeopleFor } = await import("@/server/signatures");
+    const people = await supplierPeopleFor(deal.supplierId, deal.organizationId);
     for (const person of people) {
       await notifyUser({
         userId: person.userId,

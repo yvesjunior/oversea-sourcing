@@ -154,3 +154,24 @@ export function isPartnerHubPath(pathname: string): boolean {
 export function isExternalSurfacePath(pathname: string): boolean {
   return isPortalPath(pathname) || isPartnerHubPath(pathname);
 }
+
+/**
+ * ONE PERSON, ONE SIDE (owner, 2026-12-28: "Block it").
+ *
+ * An account on both sides can end up facing itself: its workspace made the
+ * request, and its address is a contact of the supplier OSI asked. On a
+ * request or a dossier that belongs to a workspace the account is a member
+ * of, it is the BUYER — and never also the supplier's person there: it does
+ * not see that quote request in the portal, nor that dossier, its contracts
+ * or its uploads. Someone else at the supplier answers, or staff record the
+ * paper.
+ *
+ * `ownWorkspaceIds` is every workspace the account is a member of (none for
+ * a pure supplier account); `workspaceId` is the request's or the dossier's.
+ */
+export function onOwnSide(
+  ownWorkspaceIds: readonly string[],
+  workspaceId: string | null | undefined,
+): boolean {
+  return !!workspaceId && ownWorkspaceIds.includes(workspaceId);
+}
