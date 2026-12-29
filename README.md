@@ -2099,7 +2099,7 @@ missing on a dossier.
 `namesBothSides(type)` replaces the three places that asked "is this a
 purchase order?" to decide whether a contract names the buyer to the supplier.
 
-### Company details at contract time (2026-12-28, built — not deployed)
+### Company details at contract time (2026-12-28, live since deploy #62)
 
 The meeting of 2026-12-07 asked for a "company validation" modelled on Wise.
 The owner settled what it is (2026-12-28): *"that validation is only require
