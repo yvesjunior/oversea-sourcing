@@ -4,7 +4,9 @@ import { ArrowLeft, Loader2 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
 import { DossierRoom } from "@/components/osi/DossierRoom";
+import { FeeStatementCard } from "@/components/osi/FeeStatementCard";
 import { OwnContractCard } from "@/components/osi/OwnContractCard";
+import { getFeeStatementFn } from "@/lib/commission-fns";
 import { getPartyContractStateFn } from "@/lib/contract-fns";
 import {
   addDossierPartnerFn,
@@ -30,11 +32,12 @@ import { completeMilestoneFn, planMilestoneFn } from "@/lib/milestone-fns";
 // functions.
 export const Route = createFileRoute("/dossiers/$id")({
   loader: async ({ params }) => {
-    const [page, ownContract] = await Promise.all([
+    const [page, ownContract, fee] = await Promise.all([
       getDossierFn({ data: { id: params.id } }),
       getPartyContractStateFn({ data: { dealId: params.id } }),
+      getFeeStatementFn({ data: { dealId: params.id } }),
     ]);
-    return { page, ownContract };
+    return { page, ownContract, fee };
   },
   head: () => ({ meta: [{ title: "Dossier | OSI" }, { name: "robots", content: "noindex" }] }),
   component: DossierPageView,
@@ -43,7 +46,7 @@ export const Route = createFileRoute("/dossiers/$id")({
 function DossierPageView() {
   const { t } = useTranslation();
   const router = useRouter();
-  const { page, ownContract } = Route.useLoaderData();
+  const { page, ownContract, fee } = Route.useLoaderData();
   const refresh = () => void router.invalidate();
 
   const back = (
@@ -91,6 +94,9 @@ function DossierPageView() {
           }
         />
       )}
+      {/* OSI's commission (2026-12-28) — the buyer's and staff's page only:
+          the supplier's and the partner's pages never load it. */}
+      {fee && <FeeStatementCard dealId={view.deal.id} statement={fee} onChanged={refresh} />}
       <DossierRoom
         view={view}
         // The workspace's own download route — which refuses a buyer a

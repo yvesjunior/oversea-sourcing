@@ -28,6 +28,7 @@
 | **E11** Settings | Profile, sourcing rules | 🟡 Paramètres + notification prefs live; **password / 2FA / theme / rename (2026-08-27)** live; buyer Abonnement self-service waits for billing |
 | **A** Accounts on both sides · a party's contract | One address for both portals, the switch, a supplier opens a buyer space; `party_contract` | ✅ **LIVE on prod since deploy #60 (2026-12-28)** (migration 0072) — owner's list, priorities 3 and 5; never used on prod yet (no supplier account, no dossier) |
 | **C** Company details at contract time | Both companies' details before an order contract is signed; supplier's « Mon entreprise »; staff entry | ✅ **BUILT 2026-12-28** (migration 0073) — owner's list, priority 4, as the owner defined it: nothing at sign-up, no approval, no documents. ✅ **LIVE on prod since deploy #62 (2026-12-28)**; never used on prod yet (no dossier, no contract) |
+| **F** OSI's commission | Grid by transaction amount, two switches (method, base), units ordered on the dossier, fee statement for buyer and staff, numbered invoice PDF, the finance page | 🟡 **BUILT 2026-12-28, NOT deployed** (migration 0074) — owner's list, priority 7; calculates and invoices, moves no money; taxes, payment tracking and brokers' share not built |
 | **L** Legal & consent | Legal pages, read-and-accept, editor, cookie notice, headers | 🟡 **lot 1 BUILT 2026-12-28** (migration 0070) — the texts are placeholders until counsel's are published from Documents légaux; nothing is asked of anyone before that |
 
 **MVP1 = E0–E7 + E10.** Definition of done **restated 2026-08-29 by ADR-002**
@@ -144,6 +145,65 @@ migration.
   there is no way in the app to turn a Basic account into a Pro one. And a
   person who reads and ticks the documents on the sign-up form, then clicks
   Google, is still asked for them again on the acceptance page (unchanged).
+
+**OSI's commission — BUILT 2026-12-28, NOT on prod** (owner's list,
+priority 7: "lets continue"; migration **0074**, the next deploy would be
+#64). The owner's four answers: the buyer and staff both read it; how a
+bracket applies is a setting ("Staff choose"); the base amount too ("will be
+define, if possible define for multiple option to be choose, switching in
+parameter"); a statement on the dossier **and** a numbered invoice ("both").
+README §1 "OSI's commission" is the description; this is the record.
+
+- **Built.** `src/lib/commission.ts` (the rule, pure: `computeCommission`,
+  `commissionBase`, `buildStatement`, `gridProblem`, `suggestUnits`),
+  `src/server/commission.ts` (grid, statement, units, invoices, the finance
+  overview), `src/lib/commission-fns.ts`, `src/server/invoice-pdf.ts`
+  (`pdf-lib`, new dependency), `/api/invoice-pdf`, `CommissionGridEditor` on
+  `/interne/parametres`, `FeeStatementCard` on `/dossiers/$id`,
+  `/interne/finance` (was an empty page). Tables `commission_bracket` and
+  `invoice`, sequence `invoice_number_seq`, `deal.units_ordered` (+ who and
+  when). Settings `fee.method` (`whole` | `progressive`) and `fee.base`
+  (`goods` | `landed`) replace `fee.rate_bps`, which nothing read.
+- **The finding that shaped it.** A dossier had no amount: a unit price and a
+  quantity written as a sentence. Staff now confirm the number of units on the
+  dossier; without it there is no commission and the page says why.
+- **Starts where it was.** Empty grid = one bracket at 3 %, method `whole`,
+  base `goods`. Prod stored no `fee.rate_bps` and has 0 dossiers (read
+  2026-12-28), so the migration moves nothing there.
+- **Checked** (2026-12-28, on a throwaway copy of the dev database with a
+  test dossier — 980,00 USD × 5 000 units, FOB, one partner figure in USD and
+  one in CAD with no stored rate): types clean, lint 0 errors, **1264 tests**
+  (34 new in `commission.test.ts`), `verify-build.sh` passed. In the browser,
+  as the owner: the default grid shows 3 %; a three-bracket grid (5 % / 3 %
+  from 50 000 / 2,5 % from 200 000) is saved, an empty or duplicate line is
+  refused with its reason, the example shows 3 000 vs 4 000 on 100 000; the
+  dossier shows « quantité à confirmer » with the grid, suggests 5 000 from
+  « 5 000 unités »; once confirmed: whole = 122 500,00 USD on 4 900 000,
+  progressive = 124 500,00, landed base = 1 005,00 × 5 000 = 5 025 000 →
+  127 625,00, with the CAD line named as left out. Invoice `OSI-F-2026-0001`
+  issued as a draft (OSI's details empty), its PDF read; voided with a reason;
+  `0002` issued from the finance page once the details were filled — not a
+  draft. As the buyer: the same statement, no staff control, own PDF 200. As
+  the accountant: the finance page, no dossier link, void from the page.
+  Asked of the server directly: a buyer cannot set units, issue or void;
+  another workspace reads no statement and gets no invoice; a manager cannot
+  issue, an accountant cannot set units; units are locked while an invoice is
+  live; three simultaneous issues make one invoice; no session → 401.
+  The migration's carry-over of a stored rate was run on temporary tables.
+- **Not checked.** A supplier's or partner's account against the PDF route in
+  the browser (no such account in the copy — the route's refusal is in the
+  source test); the invoice PDF in a real PDF reader other than a render to an
+  image; a company name in a non-Latin script (printed as "?" by design).
+- **Open, for the owner.** The brackets themselves; whole vs progressive;
+  goods vs landed; brokers' share; **taxes** (GST/QST are not calculated — the
+  invoice says "before taxes"); OSI's real company details (until then every
+  invoice is a draft); whether an invoice is emailed; in which currency the
+  grid's thresholds are meant (today: the dossier's, number for number).
+- **Relation to slice 6 (V32–V34).** This is the *fee grid* of V32 and the
+  *numbered supporting document* of V34, built ahead of the legal gate on the
+  owner's decision because neither is on the money path. V32's `settlement`
+  record, V33's providers and "issued when the partner remits" stay behind
+  the gate, untouched.
 
 **Company details at contract time — LIVE on prod since deploy #62** (built
 2026-12-28 after deploy #61; owner's list, priority 4: "Build it"; migration
@@ -5529,7 +5589,9 @@ built in: **S** one, **M** two to three, **L** four or more.
       **Keys it ships with.** `rfq.window_hours` = 72 · `rfq.target_offers` =
       5 · `pack.release_mode` = `manual` (`manual | automatic`) ·
       `fee.rate_bps` = 300. The last one is **stored and shown, and applied
-      by nothing** until slice 6 clears its legal gate.
+      by nothing** until slice 6 clears its legal gate. *(2026-12-28:
+      replaced by the commission grid, `fee.method` and `fee.base`, which
+      every dossier's statement reads — migration 0074.)*
 
       **Acceptance.** The owner changes the window to 48 h → the next round
       opened uses 48, rounds already open keep the value they opened with. A
@@ -8319,6 +8381,14 @@ tasks are written so the day the answer comes, the work is already cut.
 - [ ] **V32 · The settlement record and the fee grid.** *Size L. Depends on:
       V01, V21, V25, **and the legal opinion**. Replaces P9.*
 
+      **2026-12-28 — the fee grid is built ahead of the gate** (owner's list,
+      priority 7; see "OSI's commission" under START HERE): brackets by
+      transaction amount in `commission_bracket`, `fee.method` and
+      `fee.base` as settings, the commission calculated on each dossier from
+      the units staff confirm. It is not the `fee_rule` table sketched below
+      (no fixed amount, triggering event or partner dimension), and there is
+      still no `settlement`: that part waits for the opinion.
+
       **Schema.** `settlement` — `deal_id` (**unique: one settlement partner
       per dossier, never both**), `partner_id` (kind `settlement`),
       `status`, `goods_cents` + `currency`, `fee_bps` and `fee_cents`
@@ -8344,6 +8414,9 @@ tasks are written so the day the answer comes, the work is already cut.
       or wire detail ever reaches OSI.
 
 - [ ] **V34 · The fee's supporting document.** *Size M. Depends on: V32.*
+      *(2026-12-28: a numbered invoice exists — table `invoice`, PDF drawn
+      from a frozen snapshot, issued by staff holding `finance`. Not yet
+      stored as a `document`, not tied to a remittance, no tax.)*
       The *pièce justificative* for OSI's fee — a client-paid service fee
       carries tax and needs one, a partner revenue share would not (README
       §2c). Numbered, stored as a `document`, issued when the partner remits.

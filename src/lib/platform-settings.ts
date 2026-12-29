@@ -10,6 +10,7 @@
 // and a stored value that no longer fits reads as the default.
 
 import { z } from "zod";
+import { FEE_BASES, FEE_METHODS, type FeeBase, type FeeMethod } from "@/lib/commission";
 
 /** How a Decision Pack reaches the buyer. `manual` = staff validate and send
  *  (the default, owner 2026-10-22); `automatic` = the pack leaves when its
@@ -31,7 +32,8 @@ export type PlatformSettingValues = {
   "rfq.target_offers": number;
   "pack.release_mode": ReleaseMode;
   "contracts.supplier_signature": SwitchValue;
-  "fee.rate_bps": number;
+  "fee.method": FeeMethod;
+  "fee.base": FeeBase;
 };
 export type SettingKey = keyof PlatformSettingValues;
 
@@ -40,7 +42,7 @@ type IntegerDefinition = {
   min: number;
   max: number;
   default: number;
-  unit: "hours" | "offers" | "bps";
+  unit: "hours" | "offers";
 };
 type ChoiceDefinition<T extends string> = {
   kind: "choice";
@@ -206,21 +208,42 @@ export const PLATFORM_SETTINGS: {
     inert: false,
   },
   /**
-   * OSI's fee, in basis points of the transaction amount, added on top
-   * (owner, 2026-10-25: 3 %, configurable). Basis points and not a percentage
-   * so the stored value is an integer — money here is never a float.
+   * HOW a commission bracket applies (owner, 2026-12-28: management has not
+   * decided, so it is a switch). `whole` — the rate of the bracket the amount
+   * falls in applies to all of it. `progressive` — each slice of the amount
+   * is charged at its own bracket's rate. With one bracket the two are the
+   * same number.
    *
-   * STORED AND SHOWN, APPLIED BY NOTHING until the settlement slice clears
-   * its legal gate (README §2c: for anything financial, do not build it yet).
+   * The brackets themselves are not a setting: they are a table
+   * (`commission_bracket`), edited on the same page. The single rate that
+   * stood here (`fee.rate_bps`, 3 %, read by nothing) became its first row.
+   *
+   * Read when a dossier's statement is shown and when its invoice is issued;
+   * an invoice FREEZES what it was issued with (src/server/commission.ts).
    */
-  "fee.rate_bps": {
-    kind: "integer",
+  "fee.method": {
+    kind: "choice",
     group: "fee",
-    min: 0,
-    max: 2000,
-    default: 300,
-    unit: "bps",
-    inert: true,
+    options: FEE_METHODS,
+    default: "whole",
+    unavailable: [],
+    inert: false,
+  },
+  /**
+   * ON WHICH AMOUNT the commission is calculated (owner, 2026-12-28: "will
+   * be define… switching in parameter"). `goods` — the supplier's unit price
+   * × the units ordered. `landed` — the landed unit cost (the price plus the
+   * partners' figures brought to one unit, as the Decision Pack froze them)
+   * × the units ordered; a dossier with no partner figure falls back to the
+   * goods, and its statement says so.
+   */
+  "fee.base": {
+    kind: "choice",
+    group: "fee",
+    options: FEE_BASES,
+    default: "goods",
+    unavailable: [],
+    inert: false,
   },
 };
 
@@ -303,9 +326,4 @@ export function resolveSetting<K extends SettingKey>(
   if (stored === undefined || stored === null) return defaultSetting(key);
   const parsed = readSchema(key).safeParse(stored);
   return parsed.success ? (parsed.data as PlatformSettingValues[K]) : defaultSetting(key);
-}
-
-/** 300 → 3, 250 → 2.5. For display only — nothing computes with the result. */
-export function bpsToPercent(bps: number): number {
-  return bps / 100;
 }

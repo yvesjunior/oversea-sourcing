@@ -2191,6 +2191,90 @@ step waits, and only that one:
   The dev demo snapshots (V6) predate this: a purchase order signed live in
   the demo will ask for both companies' details first.
 
+### OSI's commission: the grid, the statement, the invoice (2026-12-28, built — not deployed)
+
+Owner's list of 2026-12-07, priority 7. Until now the platform stored one
+number, `fee.rate_bps` (3 %), marked *not applied yet*: nothing read it. The
+owner's four answers on 2026-12-28 decided what replaces it:
+
+1. **The buyer and OSI's staff read the commission on the dossier.** The
+   supplier and the partners never do. The platform still collects and moves
+   no money — it calculates and invoices.
+2. **How a bracket applies is a switch**, because management has not chosen:
+   `fee.method` = `whole` (the rate of the bracket the amount falls in applies
+   to all of it — the default) or `progressive` (each slice at its own rate).
+3. **On which amount is a switch too** ("will be define, if possible define
+   for multiple option to be choose, switching in parameter"): `fee.base` =
+   `goods` (the default) or `landed`.
+4. **Both** a fee statement on the dossier **and** a numbered invoice.
+
+**What the platform did not have: an amount.** A dossier holds a *unit* price
+(`deal.amount_cents`, copied from the offer) and the offer's quantity is a
+sentence ("5 000 unités"). There was no transaction amount to apply a rate
+to. So a dossier now carries **the number of units ordered, confirmed by
+staff** (`deal.units_ordered`), and
+
+    base = unit price × units ordered            (goods)
+    base = landed unit cost × units ordered      (landed)
+
+The form suggests the number the offer's sentence starts with (`suggestUnits`)
+and shows the sentence beside it; the platform never computes with a number it
+read out of a sentence by itself. **Until the units are confirmed there is no
+commission, and the page says so** — it shows the grid instead, so the rule is
+known before the figure.
+
+- **The grid** is a table, `commission_bracket` (from this amount up, this
+  rate), edited whole from `/interne/parametres` (`settings`, owner). Empty =
+  the default, one bracket at 3 % — so **nothing changes until a grid is
+  entered**, and with one bracket both methods give the same number. An
+  unsound grid (no bracket at 0, two at the same amount, a rate above 20 %) is
+  refused, not repaired. Under the grid, an example runs both methods on the
+  draft before anything is saved. Migration 0074 turns a stored `fee.rate_bps`
+  into the first bracket and removes the key (prod never stored one).
+- **Thresholds are read in the dossier's own currency**, number for number.
+  No conversion: a grid in CAD applied to a dossier in USD is a decision
+  nobody has made, and the code does not make it.
+- **The landed base** is what the Decision Pack froze for the accepted offer:
+  the supplier's price plus each partner figure brought to one unit
+  (`knownUnitCostOf`, the pack's own arithmetic and stored rates). A line that
+  is not quoted, or is in a currency nobody stored a rate for, is left out —
+  and the statement names what was added and what was not. A dossier with no
+  partner figure falls back to the goods, and says so.
+- **Rounding.** Integer cents, basis points; each line is rounded to the cent
+  and the total is the sum of the lines, so what is printed adds up.
+- **The invoice** (`invoice`, numbered `OSI-F-2026-0007` from its own
+  sequence) is issued by staff holding `finance`, from the dossier or from
+  `/interne/finance`. Everything it says is **frozen in `snapshot`** when it
+  is issued — both companies' details, the base, the grid, the lines — and the
+  PDF (`/api/invoice-pdf`, drawn with `pdf-lib`, standard fonts, French or
+  English) is drawn from that and nothing else. Once issued, the dossier's
+  statement shows the invoice's figures, and the units are locked.
+  A mistake is corrected by **voiding** it (a reason is required) and issuing
+  another, which takes the next number; a number is never reused. One live
+  invoice per dossier, checked under the dossier's row lock: three clicks at
+  once make one invoice.
+- **OSI's own details** are those of the internal workspace, entered in
+  Paramètres › Entreprise like any company's. While the legal name, business
+  number, tax number, address, city or country is missing, an invoice is
+  stamped **PROJET / DRAFT**, prints « [à compléter] » where a value is
+  missing, and says it will be replaced. The finance page lists what is
+  missing.
+- **`/interne/finance`** — an empty page until now — lists what is to
+  invoice, what waits (and why: the quantity is not confirmed, or the offer
+  has no price), and every invoice issued or void. An accountant holds
+  `finance` and not `deals`, so everything needed to issue or void is on that
+  page, and a dossier's title is a link only for who may open it.
+- **Who does what.** Units: `deals`. Invoices: `finance`. Grid and switches:
+  `settings`. A buyer's member reads the statement and the invoice of their
+  own workspace's dossier and changes nothing; another workspace's invoice is
+  a 404; an external account (supplier, partner) is answered as nobody.
+- **What it does not do.** No tax is calculated (the amount is before taxes,
+  and the invoice says so). No payment is recorded, expected or reconciled.
+  Nothing is emailed. Brokers' share of the commission is not built. The
+  Decision Pack's cost block still *lists* OSI's fee without quoting it: there
+  is no quantity before a dossier. The legal reservation on the money circuit
+  (§2c) is about who holds the funds, and stands: this adds no money path.
+
 ## 2 · How a request works
 
 ```
@@ -3605,14 +3689,17 @@ things follow, and they are design constraints rather than preferences:
   type, range and default. A key that is not there cannot be stored, and a
   stored value that no longer fits reads as the default. Four keys shipped
   with it: the RFQ window (72 h), the number of offers that closes it (5), the
-  release mode (`manual`) and the fee rate (300 basis points). Two were added
+  release mode (`manual`) and the fee rate (300 basis points — **replaced on
+  2026-12-28** by the commission grid and its two switches, `fee.method` and
+  `fee.base`; see "OSI's commission" in §1). Two were added
   since: `flow.pack_enabled` (V05, the pack-flow switch) and `rfq.reply_to`
   (V06, where suppliers' answers arrive — no default, on purpose), then
   `flow.spec_validation` (V20, the buyer validates the specification before
   any search — the one switch that is ON by default).
   **Two honesty rules are built into it.** Every key is marked *not applied
-  yet* on the page for as long as nothing reads it — today the fee rate
-  only, because the settlement that will read it is not built; the window
+  yet* on the page for as long as nothing reads it — the fee rate was the
+  last one, until the commission grid replaced it (2026-12-28) and every
+  dossier's statement started reading the two switches that came with it; the window
   became live with the batch send (V06), the offer target with the round
   closing on it (V07) and the release mode with the pack that stores it
   (V10) — so the page cannot suggest a number does something it does not. And an
@@ -4118,12 +4205,14 @@ erDiagram
 | `criterion_proposal` | ✅ 2026-11-18 (0055, Phase V · V18) — a criteria change the assistant PROPOSED: `op` (`add` · `update` · `remove`), the full criterion an accept would leave, `previous` / `previous_required` (what an update replaces), `status` (`pending` · `accepted` · `dismissed` · `stale` · `superseded`), who answered and their name as it was. `criterion_id` is deliberately not a foreign key: the proposal outlives a criterion deleted by hand, to say `stale`. Same migration: `request_message.questions` (jsonb) — what the assistant asked on a turn; non-null is what counts a turn against the request's six |
 | `kpi_result`         | ✅ 2026-11-14 (0051, Phase V · V09) — KPI #2: one row per offer per run. `run_id` groups a computation; `rank`, `score` (hundredths of a point), `breakdown` (per-factor state, points and weight, the notes, and the offer exactly as it was scored), `formula_version`, `inputs_hash`, `trigger`, `computed_at`. **Append-only** — the current ranking of a round is its latest run. KPI #1 is not here: it scores a supplier before anyone is asked and stays on `match` |
 | `platform_setting`   | ✅ 2026-11-14 (0046, Phase V · V01) — platform-wide settings, ONE value per key for every client; a missing row means the default. Keys, types, ranges and defaults live in the registry `src/lib/platform-settings.ts`, so a new knob is a registry entry and not a migration. Edited from `/interne/parametres` (`settings` permission, owner by default); every change is in `audit_log` with the old and new value |
+| `commission_bracket` | 🟡 2026-12-28 (0074, not deployed) — OSI's commission grid: one row per bracket (`from_cents`, read in the dossier's currency; `rate_bps`). Replaced whole on every save from `/interne/parametres`; empty = one bracket at 3 %. How it applies and on what are the settings `fee.method` and `fee.base` |
+| `invoice`            | 🟡 2026-12-28 (0074, not deployed) — OSI's invoice for the commission on a dossier: `number` (`OSI-F-<year>-<seq>`, sequence `invoice_number_seq`, never reused), `status` (`issued` / `void` + reason), `amount_cents` before taxes, and `snapshot` — both companies' details, base, grid and lines, frozen at issue; the PDF is drawn from it alone. `deal_id` and `organization_id` are `set null`: the record outlives both |
 | `plan` / `subscription` | limits as rows (daily, lifetime, seats, `quota_scope`, `audience`, `suppliers_returned`, `model_tier`); one subscription per workspace |
 | `notification` / `notification_pref` | ✅ E9 — in-app inbox (type + params, rendered in the viewer's language) and per-user channel preferences |
 | `organization_profile` | ✅ 2026-08-26 — legal and tax identity of a company workspace. 2026-12-28 (0073): `signatory_name`, `signatory_title`; it is the customer's **company details**, owed before an order contract is signed, on every workspace (Basic included) |
 | `supplier_profile`   | ✅ 2026-12-28 (0073) — a supplier's company details, the same eleven fields: one row per supplier, written by its own people in the portal or by staff from its paperwork. Apart from `supplier`, which is OSI's directory entry |
 | `quote`              | ✅ P1 (0033) — one soumission per supplier asked; `decline_reason` + `sent_at` (0040); `round_id` (0048); `channel` (0050, V08 — the route the answer came by, null until there is one; existing answers backfilled `staff`); `responded_at` is the time the supplier answered, typed by staff on that route; **`quote_one_accepted_per_request_uq`** enforces no splitting |
-| `deal` / `deal_event` | ✅ P1 — the dossier de transaction opened by ONE acceptance; amount/currency/incoterm snapshots; two-act closure (`reviewed` before `closed`); `decision_pack_id` (0054, Phase V · V13) — the pack the offer was chosen from, null on the report flow |
+| `deal` / `deal_event` | ✅ P1 — the dossier de transaction opened by ONE acceptance; amount/currency/incoterm snapshots; two-act closure (`reviewed` before `closed`); `decision_pack_id` (0054, Phase V · V13) — the pack the offer was chosen from, null on the report flow 2026-12-28 (0074, not deployed): `units_ordered` — the NUMBER of units, confirmed by staff (the offer's quantity is a sentence and its price a unit price, so until this column a dossier had no transaction amount); OSI's commission is calculated on it |
 | `contract` / `contract_party` / `contract_event` | ✅ P1/P5/P6 — text frozen in `content` at draft time; parties are ROWS with name snapshots; the permanent signature trail (never purged, unlike `audit_log`) |
 | `document`           | ✅ 2026-09-12 (P8 slice 1, 0041) — the typed row over `file` (kind `offer\|other`, hangs from a quote and/or request); `orphaned_at` (0042) drives the 36-month retention sweep |
 | `deal_party`         | ✅ 2026-11-19 (0064, Phase V · V25) — who is ON a dossier: `deal_id`, `role` (the contracts' vocabulary — buyer · osi · supplier · carrier · customs_broker · inspector · other), one of `organization_id` / `supplier_id` / `partner_id` (OSI's row has none), `name` snapshot, `added_by` + name. A partner is on a dossier once (partial unique index). A reader's slice of the dossier is defined by its row |

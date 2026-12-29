@@ -23,6 +23,7 @@ import type { EnrichmentKind } from "@/lib/partner-case";
 import type { PartnerKind, PartnerProvider } from "@/lib/partners";
 import type { SpecContent } from "@/lib/request-spec";
 import type { ReleaseMode } from "@/lib/platform-settings";
+import type { InvoiceSnapshot } from "@/lib/commission";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Identity & tenancy — better-auth core tables + organization plugin.
@@ -696,6 +697,77 @@ export const supplierProfile = pgTable(
     updatedAt: timestamp("updated_at").notNull().defaultNow(),
   },
   (table) => [uniqueIndex("supplier_profile_supplier_uq").on(table.supplierId)],
+);
+
+/**
+ * OSI's commission grid (2026-12-28): one row per bracket — from this
+ * transaction amount up, this rate. Edited whole from /interne/parametres
+ * (every save replaces the rows). EMPTY means the default, one bracket at
+ * 3 % (`DEFAULT_GRID`, src/lib/commission.ts). How a bracket applies and on
+ * which amount are two platform settings (`fee.method`, `fee.base`), not
+ * columns here: they are switches, this is the table they switch over.
+ */
+export const commissionBracket = pgTable(
+  "commission_bracket",
+  {
+    id: text("id").primaryKey(),
+    /** Lower bound, inclusive, in cents — read in the dossier's own currency. */
+    fromCents: bigint("from_cents", { mode: "number" }).notNull(),
+    /** Basis points: 300 = 3 %. */
+    rateBps: integer("rate_bps").notNull(),
+    updatedAt: timestamp("updated_at").notNull().defaultNow(),
+  },
+  (table) => [uniqueIndex("commission_bracket_from_uq").on(table.fromCents)],
+);
+
+/** Invoice numbers: OSI-F-2026-0007 — platform-global and never reused, the
+ *  same trick `contract_number_seq` uses. */
+export const invoiceNumberSeq = pgSequence("invoice_number_seq", { startWith: "1" });
+
+export const INVOICE_STATUSES = ["issued", "void"] as const;
+export type InvoiceStatus = (typeof INVOICE_STATUSES)[number];
+
+/**
+ * OSI's invoice to its client for the commission on a dossier (2026-12-28).
+ *
+ * Everything it says is FROZEN in `snapshot` when it is issued — the parties'
+ * details, the base, the brackets, the lines. The PDF is drawn from that and
+ * nothing else: a setting or a profile changed afterwards does not rewrite an
+ * invoice. A mistake is corrected by voiding it and issuing another, which
+ * takes the next number; a number is never reused.
+ *
+ * `organization_id` and `deal_id` are `set null`: an invoice is a record of a
+ * transaction and outlives the workspace and the dossier it was made for
+ * (owner, 2026-12-28: traces of documents and transactions are kept even
+ * when the workspace is deleted). The names it needs are in the snapshot.
+ */
+export const invoice = pgTable(
+  "invoice",
+  {
+    id: text("id").primaryKey(),
+    /** `OSI-F-2026-0007` — unique, never reused. */
+    number: text("number").notNull(),
+    dealId: text("deal_id").references(() => deal.id, { onDelete: "set null" }),
+    organizationId: text("organization_id").references(() => organization.id, {
+      onDelete: "set null",
+    }),
+    status: text("status").$type<InvoiceStatus>().notNull().default("issued"),
+    currency: text("currency").notNull(),
+    /** The commission, before taxes — the amount the invoice is for. */
+    amountCents: bigint("amount_cents", { mode: "number" }).notNull(),
+    snapshot: jsonb("snapshot").$type<InvoiceSnapshot>().notNull(),
+    issuedAt: timestamp("issued_at").notNull().defaultNow(),
+    issuedBy: text("issued_by").references(() => user.id, { onDelete: "set null" }),
+    issuedByName: text("issued_by_name").notNull(),
+    voidedAt: timestamp("voided_at"),
+    voidedByName: text("voided_by_name"),
+    voidReason: text("void_reason"),
+  },
+  (table) => [
+    uniqueIndex("invoice_number_uq").on(table.number),
+    index("invoice_deal_idx").on(table.dealId),
+    index("invoice_org_idx").on(table.organizationId),
+  ],
 );
 
 /**
@@ -2325,6 +2397,17 @@ export const deal = pgTable(
      * name.
      */
     supplierRevealedAt: timestamp("supplier_revealed_at"),
+    /**
+     * How many units are ordered — a NUMBER, confirmed by staff (2026-12-28).
+     *
+     * The offer's quantity is a sentence ("5 000 unités") and its price a
+     * unit price: until this column there was no transaction amount on the
+     * platform at all. OSI's commission is calculated on unit price × this
+     * (src/lib/commission.ts). Null = not confirmed, and no commission.
+     */
+    unitsOrdered: doublePrecision("units_ordered"),
+    unitsConfirmedAt: timestamp("units_confirmed_at"),
+    unitsConfirmedByName: text("units_confirmed_by_name"),
 
     // ── closure, in two hands (owner 2026-08-29) ─────────────────────────
     // The BUYER reviews — confirms reception and says how it went. Then

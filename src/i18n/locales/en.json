@@ -904,8 +904,6 @@
   "empty": {
     "verificationTitle": "Supplier verification",
     "verificationText": "Suppliers awaiting verification will appear here.",
-    "financeTitle": "Finance",
-    "financeText": "Transaction and payment oversight will appear here.",
     "documentsTitle": "Documents",
     "documentsText": "Contracts, certificates and inspection reports will be gathered here.",
     "parametresTitle": "Settings",
@@ -968,9 +966,10 @@
       "rfq.window_hours": "Supplier response window",
       "rfq.target_offers": "Number of offers that closes the window",
       "pack.release_mode": "Releasing the Decision Pack",
-      "fee.rate_bps": "Fee rate",
       "flow.spec_validation": "Validation of the specification",
-      "contracts.supplier_signature": "Supplier signature in the portal"
+      "contracts.supplier_signature": "Supplier signature in the portal",
+      "fee.method": "How the grid applies",
+      "fee.base": "Amount the commission is calculated on"
     },
     "hints": {
       "flow.pack_enabled": "On: requests from plans that include quotes go through OSI's shortlist, the RFQ and then the Decision Pack. Off: every request ends at the report. Applies to searches finishing after the change; a request already on the pack flow stays on it.",
@@ -978,32 +977,60 @@
       "rfq.window_hours": "Counted from the moment the RFQ batch is sent. A window already open keeps the delay it was opened with.",
       "rfq.target_offers": "The window closes as soon as this many offers are in, without waiting for the delay. Not the number of suppliers the search ranks — that is set per plan.",
       "pack.release_mode": "Manual: staff validate and send each pack. Automatic: the pack goes to the client when its window closes, without review; a round closed with no offer always goes to a person. Applies to packs created after the change. Before switching to automatic, read \"What review changed\" under Decision Packs.",
-      "fee.rate_bps": "In basis points of the transaction amount, added on top: 300 = 3%. The settlement partner's own fees come on top of it. Nothing applies it until the money circuit has its legal opinion.",
       "flow.spec_validation": "On: every new request waits until its buyer validates the specification; nothing is searched before. Off: the search starts as soon as the form is submitted. Applies to requests created after the change; a request already waiting for validation stays so, and its buyer launches it by validating.",
-      "contracts.supplier_signature": "Off: a supplier’s signature is recorded by the team from the countersigned PDF, as always. On: a supplier with an account can sign its own line in its portal; the team can still record a PDF for one with no account or who prefers paper. Switch on only after legal advice on what that signature is worth."
+      "contracts.supplier_signature": "Off: a supplier’s signature is recorded by the team from the countersigned PDF, as always. On: a supplier with an account can sign its own line in its portal; the team can still record a PDF for one with no account or who prefers paper. Switch on only after legal advice on what that signature is worth.",
+      "fee.method": "Whole amount: the rate of the bracket reached applies to the entire amount. By bracket: each slice of the amount is charged at its own bracket's rate. With a single bracket both give the same result. Applies to dossiers not invoiced yet; an issued invoice keeps the figures it was issued with.",
+      "fee.base": "Goods only: the supplier's unit price × the quantity ordered. Landed cost: the costs quoted by partners (freight, insurance, duties, inspection) are added, brought to one unit; a dossier with no quoted cost falls back to the goods alone, and its statement says so. Applies to dossiers not invoiced yet."
     },
     "units": {
       "hours": "hours",
-      "offers": "offers",
-      "bps": "basis points"
+      "offers": "offers"
     },
     "options": {
       "manual": "Manual",
       "automatic": "Automatic",
       "off": "Off",
-      "on": "On"
+      "on": "On",
+      "whole": "On the whole amount",
+      "progressive": "By bracket",
+      "goods": "Goods only",
+      "landed": "Landed cost"
     },
     "optionSoon": "coming soon",
     "inert": "Not applied yet",
     "inertHint": "This setting is stored, but nothing in the platform reads it yet.",
     "range": "From {{min}} to {{max}}",
-    "percent": "i.e. {{percent}}%",
     "usingDefault": "Default value — never changed",
     "lastChangedBy": "Changed by {{name}}, {{date}}",
     "save": "Save",
     "refused": "Value refused — outside the allowed range.",
     "emailPlaceholder": "sourcing@example.com",
-    "notSet": "Not set"
+    "notSet": "Not set",
+    "grid": {
+      "title": "Commission grid",
+      "hint": "One bracket per line: from this transaction amount up, this rate. Amounts are read in the dossier's currency, with no conversion. The first bracket starts at 0.",
+      "from": "From",
+      "rate": "Rate (%)",
+      "add": "Add a bracket",
+      "remove": "Remove the bracket",
+      "save": "Save the grid",
+      "saved": "Grid saved.",
+      "usingDefault": "Default grid: a single bracket at 3%.",
+      "lastChanged": "Last changed on {{date}}",
+      "example": "Example for a transaction of",
+      "exampleWhole": "Whole amount: {{fee}}",
+      "exampleProgressive": "By bracket: {{fee}}",
+      "exampleCurrent": "current setting",
+      "problem": {
+        "empty": "The grid needs at least one bracket.",
+        "too_many": "The grid cannot hold more than 12 brackets.",
+        "first_not_zero": "The first bracket must start at 0.",
+        "bad_amount": "A bracket amount is not valid.",
+        "bad_rate": "A rate must be between 0 and 20%.",
+        "duplicate_threshold": "Two brackets start at the same amount.",
+        "forbidden": "You are not allowed to change the grid."
+      }
+    }
   },
   "notifications": {
     "report_ready": "Your report #{{id}} is ready",
@@ -1204,7 +1231,11 @@
     "legal.accepted": "Legal documents accepted",
     "legal.published": "Legal document published",
     "contract.provided": "Contract brought by a party",
-    "account.buyer_space_opened": "Buyer space opened by a supplier account"
+    "account.buyer_space_opened": "Buyer space opened by a supplier account",
+    "commission_grid.updated": "Commission grid changed",
+    "deal.units_confirmed": "Quantity ordered confirmed",
+    "invoice.issued": "Invoice issued",
+    "invoice.voided": "Invoice voided"
   },
   "twofa": {
     "title": "Two-step verification",
@@ -2947,5 +2978,90 @@
     "pageNone": "No company is attached to your account.",
     "settingsTitle": "Company details",
     "settingsIntro": "Asked when you are about to sign an order contract with a supplier, not before. The supplier reads them on the contract, as you read theirs."
+  },
+  "fee": {
+    "title": "OSI commission",
+    "subtitle": "What OSI charges for this dossier, and how it is calculated.",
+    "base": "Calculation base",
+    "baseGoods": "Goods",
+    "baseLanded": "Landed cost (goods and the costs quoted by partners)",
+    "baseLine": "{{unit}} per unit × {{units}} units",
+    "fallback": "No partner cost is quoted on this dossier: the goods alone are used.",
+    "landedAdded": "Costs added to the goods: {{lines}}.",
+    "landedMissing": "Not quoted, so left out of the base: {{lines}}.",
+    "bracket": "Bracket",
+    "on": "Amount charged",
+    "rate": "Rate",
+    "amount": "Commission",
+    "fromTo": "from {{from}} to {{to}}",
+    "fromUp": "from {{from}}",
+    "total": "Commission, before taxes",
+    "methodWhole": "The rate of the bracket reached applies to the whole amount.",
+    "methodProgressive": "Each slice of the amount is charged at its own bracket's rate.",
+    "noTax": "Applicable taxes are added; they are not calculated here.",
+    "blocker": {
+      "no_units": "The commission will be calculated once OSI has confirmed the quantity ordered.",
+      "no_price": "The accepted offer states no unit price: nothing can be calculated."
+    },
+    "gridTitle": "Grid in force",
+    "frozen": "Figures frozen when the invoice was issued.",
+    "live": "Calculated with the grid in force today; the figures are frozen when the invoice is issued.",
+    "invoice": "Invoice {{number}} of {{date}}",
+    "invoiceDraft": "Draft",
+    "invoiceDraftHint": "OSI's details were incomplete at issue: a final invoice will replace this document.",
+    "download": "Open the PDF",
+    "noInvoice": "No invoice has been issued yet.",
+    "unitsLabel": "Quantity ordered (number of units)",
+    "unitsHint": "The offer says “{{text}}”.",
+    "unitsHintNone": "The offer states no quantity.",
+    "unitsSave": "Confirm the quantity",
+    "unitsSaved": "Quantity confirmed.",
+    "unitsLocked": "An invoice is issued: void it to correct the quantity.",
+    "issue": "Issue the invoice",
+    "issued": "Invoice issued.",
+    "void": "Void the invoice",
+    "voidReason": "Reason for voiding",
+    "voidConfirm": "Confirm voiding",
+    "voided": "Invoice voided. Its number will not be reused.",
+    "close": "Close",
+    "refused": {
+      "not_found": "Dossier or invoice not found.",
+      "forbidden": "You are not allowed to do this.",
+      "invalid": "Enter a number of units above zero, with at most three decimals.",
+      "invoiced": "An invoice is already issued: void it first.",
+      "no_figure": "Nothing to invoice: the quantity ordered is not confirmed, or the offer has no price.",
+      "nothing_due": "The calculated commission is zero: no invoice to issue.",
+      "already_issued": "An invoice is already issued for this dossier.",
+      "cancelled": "This dossier is cancelled.",
+      "already_void": "This invoice is already void."
+    }
+  },
+  "finance": {
+    "title": "Finance",
+    "subtitle": "OSI's commissions: what is to invoice, what is waiting, what has been issued. The platform collects nothing: it calculates and invoices.",
+    "issuerMissing": "OSI's details are incomplete ({{fields}}). An invoice issued now is marked “Draft”.",
+    "issuerLink": "Complete them in Settings › Company",
+    "toInvoice": "To invoice",
+    "toInvoiceEmpty": "No dossier to invoice.",
+    "waiting": "Waiting",
+    "waitingEmpty": "No dossier is waiting.",
+    "waitingReason": {
+      "no_units": "Quantity ordered to confirm on the dossier",
+      "no_price": "Offer with no unit price"
+    },
+    "invoices": "Issued invoices",
+    "invoicesEmpty": "No invoice issued.",
+    "client": "Client",
+    "dossier": "Dossier",
+    "base": "Base",
+    "fee": "Commission",
+    "number": "Number",
+    "date": "Date",
+    "amount": "Amount before taxes",
+    "status": "Status",
+    "statusIssued": "Issued",
+    "statusVoid": "Void",
+    "statusDraft": "Draft",
+    "openDossier": "Open the dossier"
   }
 }

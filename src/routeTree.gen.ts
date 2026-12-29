@@ -25,6 +25,7 @@ import { Route as SoumissionsRouteImport } from './routes/soumissions'
 import { Route as TransactionsRouteImport } from './routes/transactions'
 import { Route as ApiContractFileRouteImport } from './routes/api/contract-file'
 import { Route as ApiDossierDocumentRouteImport } from './routes/api/dossier-document'
+import { Route as ApiInvoicePdfRouteImport } from './routes/api/invoice-pdf'
 import { Route as ApiPartyContractRouteImport } from './routes/api/party-contract'
 import { Route as ApiQuoteDocumentRouteImport } from './routes/api/quote-document'
 import { Route as ApiSourceUploadRouteImport } from './routes/api/source-upload'
@@ -147,6 +148,11 @@ const ApiContractFileRoute = ApiContractFileRouteImport.update({
 const ApiDossierDocumentRoute = ApiDossierDocumentRouteImport.update({
   id: '/api/dossier-document',
   path: '/api/dossier-document',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiInvoicePdfRoute = ApiInvoicePdfRouteImport.update({
+  id: '/api/invoice-pdf',
+  path: '/api/invoice-pdf',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiPartyContractRoute = ApiPartyContractRouteImport.update({
@@ -385,6 +391,7 @@ export interface FileRoutesByFullPath {
   '/transactions': typeof TransactionsRoute
   '/api/contract-file': typeof ApiContractFileRoute
   '/api/dossier-document': typeof ApiDossierDocumentRoute
+  '/api/invoice-pdf': typeof ApiInvoicePdfRoute
   '/api/party-contract': typeof ApiPartyContractRoute
   '/api/quote-document': typeof ApiQuoteDocumentRoute
   '/api/source-upload': typeof ApiSourceUploadRoute
@@ -446,6 +453,7 @@ export interface FileRoutesByTo {
   '/transactions': typeof TransactionsRoute
   '/api/contract-file': typeof ApiContractFileRoute
   '/api/dossier-document': typeof ApiDossierDocumentRoute
+  '/api/invoice-pdf': typeof ApiInvoicePdfRoute
   '/api/party-contract': typeof ApiPartyContractRoute
   '/api/quote-document': typeof ApiQuoteDocumentRoute
   '/api/source-upload': typeof ApiSourceUploadRoute
@@ -508,6 +516,7 @@ export interface FileRoutesById {
   '/transactions': typeof TransactionsRoute
   '/api/contract-file': typeof ApiContractFileRoute
   '/api/dossier-document': typeof ApiDossierDocumentRoute
+  '/api/invoice-pdf': typeof ApiInvoicePdfRoute
   '/api/party-contract': typeof ApiPartyContractRoute
   '/api/quote-document': typeof ApiQuoteDocumentRoute
   '/api/source-upload': typeof ApiSourceUploadRoute
@@ -571,6 +580,7 @@ export interface FileRouteTypes {
     | '/transactions'
     | '/api/contract-file'
     | '/api/dossier-document'
+    | '/api/invoice-pdf'
     | '/api/party-contract'
     | '/api/quote-document'
     | '/api/source-upload'
@@ -632,6 +642,7 @@ export interface FileRouteTypes {
     | '/transactions'
     | '/api/contract-file'
     | '/api/dossier-document'
+    | '/api/invoice-pdf'
     | '/api/party-contract'
     | '/api/quote-document'
     | '/api/source-upload'
@@ -693,6 +704,7 @@ export interface FileRouteTypes {
     | '/transactions'
     | '/api/contract-file'
     | '/api/dossier-document'
+    | '/api/invoice-pdf'
     | '/api/party-contract'
     | '/api/quote-document'
     | '/api/source-upload'
@@ -755,6 +767,7 @@ export interface RootRouteChildren {
   TransactionsRoute: typeof TransactionsRoute
   ApiContractFileRoute: typeof ApiContractFileRoute
   ApiDossierDocumentRoute: typeof ApiDossierDocumentRoute
+  ApiInvoicePdfRoute: typeof ApiInvoicePdfRoute
   ApiPartyContractRoute: typeof ApiPartyContractRoute
   ApiQuoteDocumentRoute: typeof ApiQuoteDocumentRoute
   ApiSourceUploadRoute: typeof ApiSourceUploadRoute
@@ -912,6 +925,13 @@ declare module '@tanstack/react-router' {
       path: '/api/dossier-document'
       fullPath: '/api/dossier-document'
       preLoaderRoute: typeof ApiDossierDocumentRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/invoice-pdf': {
+      id: '/api/invoice-pdf'
+      path: '/api/invoice-pdf'
+      fullPath: '/api/invoice-pdf'
+      preLoaderRoute: typeof ApiInvoicePdfRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/party-contract': {
@@ -1235,6 +1255,7 @@ const rootRouteChildren: RootRouteChildren = {
   TransactionsRoute: TransactionsRoute,
   ApiContractFileRoute: ApiContractFileRoute,
   ApiDossierDocumentRoute: ApiDossierDocumentRoute,
+  ApiInvoicePdfRoute: ApiInvoicePdfRoute,
   ApiPartyContractRoute: ApiPartyContractRoute,
   ApiQuoteDocumentRoute: ApiQuoteDocumentRoute,
   ApiSourceUploadRoute: ApiSourceUploadRoute,

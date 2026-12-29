@@ -519,6 +519,13 @@
       "when": 1798504700636,
       "tag": "0073_company_details",
       "breakpoints": true
+    },
+    {
+      "idx": 74,
+      "version": "7",
+      "when": 1798508763297,
+      "tag": "0074_commission",
+      "breakpoints": true
     }
   ]
 }

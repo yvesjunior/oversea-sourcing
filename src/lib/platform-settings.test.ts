@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 import fr from "@/i18n/locales/fr.json";
 import en from "@/i18n/locales/en.json";
 import {
-  bpsToPercent,
   defaultSetting,
   isSettingKey,
   isUnavailableOption,
@@ -18,9 +17,9 @@ describe("the registry", () => {
     expect(defaultSetting("rfq.window_hours")).toBe(72);
     expect(defaultSetting("rfq.target_offers")).toBe(5);
     expect(defaultSetting("pack.release_mode")).toBe("manual");
-    // 3 % (owner, 2026-10-25), stored as basis points.
-    expect(defaultSetting("fee.rate_bps")).toBe(300);
-    expect(bpsToPercent(defaultSetting("fee.rate_bps"))).toBe(3);
+    // The commission starts as it was: one rate on the goods (2026-12-28).
+    expect(defaultSetting("fee.method")).toBe("whole");
+    expect(defaultSetting("fee.base")).toBe("goods");
   });
 
   it("gives every key a default that its own rules accept", () => {
@@ -50,7 +49,7 @@ describe("the registry", () => {
 describe("storing a value", () => {
   it("accepts an integer inside the range", () => {
     expect(parseSettingValue("rfq.window_hours", 48)).toEqual({ ok: true, value: 48 });
-    expect(parseSettingValue("fee.rate_bps", 0)).toEqual({ ok: true, value: 0 });
+    expect(parseSettingValue("rfq.target_offers", 3)).toEqual({ ok: true, value: 3 });
   });
 
   it("refuses what is out of range, fractional, or the wrong type", () => {
@@ -178,8 +177,19 @@ describe("the RFQ reply address", () => {
     expect(PLATFORM_SETTINGS["pack.release_mode"].inert).toBe(false);
   });
 
-  it("what nothing reads yet still says so", () => {
-    expect(PLATFORM_SETTINGS["fee.rate_bps"].inert).toBe(true);
+  it("the two commission switches are read by every statement: neither is inert", () => {
+    expect(PLATFORM_SETTINGS["fee.method"].inert).toBe(false);
+    expect(PLATFORM_SETTINGS["fee.base"].inert).toBe(false);
+    expect(parseSettingValue("fee.method", "progressive")).toEqual({
+      ok: true,
+      value: "progressive",
+    });
+    expect(parseSettingValue("fee.base", "landed")).toEqual({ ok: true, value: "landed" });
+    expect(parseSettingValue("fee.base", "everything").ok).toBe(false);
+  });
+
+  it("the single rate is gone: the grid replaced it", () => {
+    expect(isSettingKey("fee.rate_bps")).toBe(false);
   });
 });
 
@@ -191,7 +201,7 @@ describe("reading a value back", () => {
 
   it("returns what was stored when it still fits", () => {
     expect(resolveSetting("rfq.window_hours", 48)).toBe(48);
-    expect(resolveSetting("fee.rate_bps", 250)).toBe(250);
+    expect(resolveSetting("fee.method", "progressive")).toBe("progressive");
   });
 
   it("reads a row that no longer makes sense as the default, not as garbage", () => {

@@ -5,13 +5,14 @@
 import { useState } from "react";
 import { createFileRoute, useRouter } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
+import { CommissionGridEditor } from "@/components/osi/CommissionGridEditor";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { requirePlatformFeature } from "@/lib/auth-guard";
+import { getCommissionGridFn } from "@/lib/commission-fns";
 import { formatDayTime } from "@/lib/instant";
 import {
-  bpsToPercent,
   isUnavailableOption,
   PLATFORM_SETTINGS,
   SETTING_GROUPS,
@@ -29,7 +30,10 @@ export const Route = createFileRoute("/interne/parametres")({
   head: () => ({
     meta: [{ title: "Paramètres de la plateforme | OSI" }, { name: "robots", content: "noindex" }],
   }),
-  loader: async (): Promise<PlatformSettingsData> => await getPlatformSettingsFn(),
+  loader: async () => {
+    const [data, grid] = await Promise.all([getPlatformSettingsFn(), getCommissionGridFn()]);
+    return { ...(data satisfies PlatformSettingsData), grid };
+  },
   component: PlatformSettings,
 });
 
@@ -140,18 +144,6 @@ function SettingRow({ setting, onSaved }: { setting: SettingView; onSaved: () =>
         {definition.kind === "integer" ? (
           <>
             {t("platformSettings.range", { min: definition.min, max: definition.max })}
-            {definition.unit === "bps" && typeof draft === "number" ? (
-              <>
-                {" · "}
-                <span className="font-semibold text-foreground">
-                  {t("platformSettings.percent", {
-                    percent: bpsToPercent(draft).toLocaleString(i18n.language, {
-                      maximumFractionDigits: 2,
-                    }),
-                  })}
-                </span>
-              </>
-            ) : null}
             {" · "}
           </>
         ) : null}
@@ -177,7 +169,7 @@ function SettingRow({ setting, onSaved }: { setting: SettingView; onSaved: () =>
 function PlatformSettings() {
   const { t } = useTranslation();
   const router = useRouter();
-  const { settings } = Route.useLoaderData();
+  const { settings, grid } = Route.useLoaderData();
   const refresh = () => void router.invalidate();
   const byKey = new Map<SettingKey, SettingView>(settings.map((s) => [s.key, s]));
 
@@ -194,6 +186,16 @@ function PlatformSettings() {
         return (
           <section key={group} className="card-surface p-5">
             <h2 className="mb-4 text-base font-bold">{t(`platformSettings.groups.${group}`)}</h2>
+            {/* The brackets are a table, not a setting: edited here, above the
+                two switches that say how and on what they apply. */}
+            {group === "fee" && grid ? (
+              <CommissionGridEditor
+                key={JSON.stringify(grid)}
+                view={grid}
+                method={byKey.get("fee.method")?.value === "progressive" ? "progressive" : "whole"}
+                onSaved={refresh}
+              />
+            ) : null}
             {rows.map((row) => {
               const current = byKey.get(row.key) ?? row;
               // Keyed on the stored value so a save resets the draft to what

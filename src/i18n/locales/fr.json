@@ -904,8 +904,6 @@
   "empty": {
     "verificationTitle": "Vérification fournisseurs",
     "verificationText": "Les fournisseurs en attente de vérification apparaîtront ici.",
-    "financeTitle": "Finance",
-    "financeText": "Le suivi des transactions et des paiements apparaîtra ici.",
     "documentsTitle": "Documents",
     "documentsText": "Contrats, certificats et rapports d’inspection seront regroupés ici.",
     "parametresTitle": "Paramètres",
@@ -968,9 +966,10 @@
       "rfq.window_hours": "Délai de réponse des fournisseurs",
       "rfq.target_offers": "Nombre d'offres qui clôt la fenêtre",
       "pack.release_mode": "Envoi du Decision Pack",
-      "fee.rate_bps": "Taux des honoraires",
       "flow.spec_validation": "Validation du cahier des charges",
-      "contracts.supplier_signature": "Signature du fournisseur dans le portail"
+      "contracts.supplier_signature": "Signature du fournisseur dans le portail",
+      "fee.method": "Application du barème",
+      "fee.base": "Montant sur lequel la commission est calculée"
     },
     "hints": {
       "flow.pack_enabled": "Activé : les demandes des abonnements avec soumissions passent par la présélection OSI, l'appel d'offres puis le Decision Pack. Désactivé : toutes les demandes s'arrêtent au rapport. S'applique aux recherches qui se terminent après le changement ; une demande déjà engagée dans le parcours y reste.",
@@ -978,32 +977,60 @@
       "rfq.window_hours": "Compté à partir de l'envoi du lot de RFQ. Une fenêtre déjà ouverte garde le délai avec lequel elle a été ouverte.",
       "rfq.target_offers": "La fenêtre se ferme dès que ce nombre d'offres est reçu, sans attendre le délai. À ne pas confondre avec le nombre de fournisseurs classés par la recherche, qui se règle par abonnement.",
       "pack.release_mode": "Manuel : l'équipe valide et envoie chaque pack. Automatique : le pack part chez le client à la fermeture de sa fenêtre, sans revue ; un tour fermé sans offre revient toujours à une personne. S'applique aux packs créés après le changement. Avant de passer en automatique, consultez « Ce que la revue a changé » dans Decision Packs.",
-      "fee.rate_bps": "En points de base du montant de la transaction, ajoutés en sus : 300 = 3 %. Les frais propres du partenaire de règlement s'y ajoutent. Rien ne l'applique tant que le circuit de l'argent n'a pas reçu son avis juridique.",
       "flow.spec_validation": "Activé : chaque nouvelle demande attend que l'acheteur valide son cahier des charges ; rien n'est recherché avant. Désactivé : la recherche démarre dès l'envoi du formulaire. S'applique aux demandes créées après le changement ; une demande déjà en attente de validation le reste, et son acheteur la lance en validant.",
-      "contracts.supplier_signature": "Désactivé : la signature d’un fournisseur est consignée par l’équipe à partir du PDF contresigné, comme toujours. Activé : un fournisseur qui a un compte peut signer sa ligne dans son portail ; l’équipe peut toujours consigner un PDF pour celui qui n’a pas de compte ou préfère le papier. À n’activer qu’après avis juridique sur la valeur de cette signature."
+      "contracts.supplier_signature": "Désactivé : la signature d’un fournisseur est consignée par l’équipe à partir du PDF contresigné, comme toujours. Activé : un fournisseur qui a un compte peut signer sa ligne dans son portail ; l’équipe peut toujours consigner un PDF pour celui qui n’a pas de compte ou préfère le papier. À n’activer qu’après avis juridique sur la valeur de cette signature.",
+      "fee.method": "Sur la totalité : le taux de la tranche atteinte s'applique à tout le montant. Par tranches : chaque tranche du montant est facturée à son propre taux. Avec une seule tranche, les deux donnent le même résultat. S'applique aux dossiers non encore facturés ; une facture émise garde les chiffres de son émission.",
+      "fee.base": "Marchandise seule : prix unitaire du fournisseur × quantité commandée. Coût rendu : on y ajoute les frais chiffrés par les partenaires (transport, assurance, droits, inspection), ramenés à l'unité ; un dossier sans frais chiffré retombe sur la marchandise seule, et son relevé le dit. S'applique aux dossiers non encore facturés."
     },
     "units": {
       "hours": "heures",
-      "offers": "offres",
-      "bps": "points de base"
+      "offers": "offres"
     },
     "options": {
       "manual": "Manuel",
       "automatic": "Automatique",
       "off": "Désactivé",
-      "on": "Activé"
+      "on": "Activé",
+      "whole": "Sur la totalité du montant",
+      "progressive": "Par tranches",
+      "goods": "Marchandise seule",
+      "landed": "Coût rendu"
     },
     "optionSoon": "bientôt",
     "inert": "Pas encore appliqué",
     "inertHint": "Ce réglage est enregistré, mais rien dans la plateforme ne le lit encore.",
     "range": "De {{min}} à {{max}}",
-    "percent": "soit {{percent}} %",
     "usingDefault": "Valeur par défaut — jamais modifiée",
     "lastChangedBy": "Modifié par {{name}}, {{date}}",
     "save": "Enregistrer",
     "refused": "Valeur refusée — hors des bornes autorisées.",
     "emailPlaceholder": "approvisionnement@exemple.com",
-    "notSet": "Non défini"
+    "notSet": "Non défini",
+    "grid": {
+      "title": "Barème de commission",
+      "hint": "Une tranche par ligne : à partir de ce montant de transaction, ce taux. Les montants se lisent dans la devise du dossier, sans conversion. La première tranche commence à 0.",
+      "from": "À partir de",
+      "rate": "Taux (%)",
+      "add": "Ajouter une tranche",
+      "remove": "Retirer la tranche",
+      "save": "Enregistrer le barème",
+      "saved": "Barème enregistré.",
+      "usingDefault": "Barème par défaut : une seule tranche à 3 %.",
+      "lastChanged": "Dernière modification le {{date}}",
+      "example": "Exemple pour une transaction de",
+      "exampleWhole": "Sur la totalité : {{fee}}",
+      "exampleProgressive": "Par tranches : {{fee}}",
+      "exampleCurrent": "réglage actuel",
+      "problem": {
+        "empty": "Le barème doit contenir au moins une tranche.",
+        "too_many": "Le barème ne peut pas dépasser 12 tranches.",
+        "first_not_zero": "La première tranche doit commencer à 0.",
+        "bad_amount": "Un montant de tranche n'est pas valide.",
+        "bad_rate": "Un taux doit être compris entre 0 et 20 %.",
+        "duplicate_threshold": "Deux tranches commencent au même montant.",
+        "forbidden": "Vous n'avez pas le droit de modifier le barème."
+      }
+    }
   },
   "notifications": {
     "report_ready": "Votre rapport #{{id}} est prêt",
@@ -1204,7 +1231,11 @@
     "legal.accepted": "Documents légaux acceptés",
     "legal.published": "Document légal publié",
     "contract.provided": "Contrat déposé par une partie",
-    "account.buyer_space_opened": "Espace acheteur ouvert par un compte fournisseur"
+    "account.buyer_space_opened": "Espace acheteur ouvert par un compte fournisseur",
+    "commission_grid.updated": "Barème de commission modifié",
+    "deal.units_confirmed": "Quantité commandée confirmée",
+    "invoice.issued": "Facture émise",
+    "invoice.voided": "Facture annulée"
   },
   "twofa": {
     "title": "Vérification en deux étapes",
@@ -2947,5 +2978,90 @@
     "pageNone": "Aucune entreprise n’est rattachée à votre compte.",
     "settingsTitle": "Renseignements de l’entreprise",
     "settingsIntro": "Demandés au moment de signer un contrat de commande avec un fournisseur, pas avant. Le fournisseur les lit sur le contrat, comme vous lisez les siens."
+  },
+  "fee": {
+    "title": "Commission OSI",
+    "subtitle": "Ce qu'OSI facture pour ce dossier, et comment c'est calculé.",
+    "base": "Base de calcul",
+    "baseGoods": "Marchandise",
+    "baseLanded": "Coût rendu (marchandise et frais chiffrés par les partenaires)",
+    "baseLine": "{{unit}} par unité × {{units}} unités",
+    "fallback": "Aucun frais de partenaire n'est chiffré sur ce dossier : la marchandise seule est retenue.",
+    "landedAdded": "Frais ajoutés à la marchandise : {{lines}}.",
+    "landedMissing": "Non chiffrés, donc absents de la base : {{lines}}.",
+    "bracket": "Tranche",
+    "on": "Montant visé",
+    "rate": "Taux",
+    "amount": "Commission",
+    "fromTo": "de {{from}} à {{to}}",
+    "fromUp": "à partir de {{from}}",
+    "total": "Commission, hors taxes",
+    "methodWhole": "Le taux de la tranche atteinte s'applique à la totalité du montant.",
+    "methodProgressive": "Chaque tranche du montant est facturée à son propre taux.",
+    "noTax": "Les taxes applicables s'ajoutent ; elles ne sont pas calculées ici.",
+    "blocker": {
+      "no_units": "La commission sera calculée dès qu'OSI aura confirmé la quantité commandée.",
+      "no_price": "L'offre retenue n'indique pas de prix unitaire : rien ne peut être calculé."
+    },
+    "gridTitle": "Barème en vigueur",
+    "frozen": "Montants figés à l'émission de la facture.",
+    "live": "Calculé avec le barème en vigueur aujourd'hui ; les montants sont figés à l'émission de la facture.",
+    "invoice": "Facture {{number}} du {{date}}",
+    "invoiceDraft": "Projet",
+    "invoiceDraftHint": "Les coordonnées d'OSI étaient incomplètes à l'émission : ce document sera remplacé par une facture définitive.",
+    "download": "Ouvrir le PDF",
+    "noInvoice": "Aucune facture n'est émise pour l'instant.",
+    "unitsLabel": "Quantité commandée (nombre d'unités)",
+    "unitsHint": "L'offre indique « {{text}} ».",
+    "unitsHintNone": "L'offre n'indique pas de quantité.",
+    "unitsSave": "Confirmer la quantité",
+    "unitsSaved": "Quantité confirmée.",
+    "unitsLocked": "Une facture est émise : annulez-la pour corriger la quantité.",
+    "issue": "Émettre la facture",
+    "issued": "Facture émise.",
+    "void": "Annuler la facture",
+    "voidReason": "Motif de l'annulation",
+    "voidConfirm": "Confirmer l'annulation",
+    "voided": "Facture annulée. Son numéro ne sera pas réutilisé.",
+    "close": "Fermer",
+    "refused": {
+      "not_found": "Dossier ou facture introuvable.",
+      "forbidden": "Vous n'avez pas le droit de faire cela.",
+      "invalid": "Indiquez un nombre d'unités supérieur à zéro, avec au plus trois décimales.",
+      "invoiced": "Une facture est déjà émise : annulez-la d'abord.",
+      "no_figure": "Rien à facturer : la quantité commandée n'est pas confirmée, ou l'offre n'a pas de prix.",
+      "nothing_due": "La commission calculée est nulle : aucune facture à émettre.",
+      "already_issued": "Une facture est déjà émise pour ce dossier.",
+      "cancelled": "Ce dossier est annulé.",
+      "already_void": "Cette facture est déjà annulée."
+    }
+  },
+  "finance": {
+    "title": "Finance",
+    "subtitle": "Les commissions d'OSI : ce qui est à facturer, ce qui attend, ce qui est émis. La plateforme n'encaisse rien : elle calcule et facture.",
+    "issuerMissing": "Les coordonnées d'OSI sont incomplètes ({{fields}}). Une facture émise maintenant porte la mention « Projet ».",
+    "issuerLink": "Compléter dans Paramètres › Entreprise",
+    "toInvoice": "À facturer",
+    "toInvoiceEmpty": "Aucun dossier à facturer.",
+    "waiting": "En attente",
+    "waitingEmpty": "Aucun dossier en attente.",
+    "waitingReason": {
+      "no_units": "Quantité commandée à confirmer sur le dossier",
+      "no_price": "Offre sans prix unitaire"
+    },
+    "invoices": "Factures émises",
+    "invoicesEmpty": "Aucune facture émise.",
+    "client": "Client",
+    "dossier": "Dossier",
+    "base": "Base",
+    "fee": "Commission",
+    "number": "Numéro",
+    "date": "Date",
+    "amount": "Montant HT",
+    "status": "État",
+    "statusIssued": "Émise",
+    "statusVoid": "Annulée",
+    "statusDraft": "Projet",
+    "openDossier": "Ouvrir le dossier"
   }
 }
