@@ -50,6 +50,7 @@ import { Route as LegalSlugRouteImport } from './routes/legal/$slug'
 import { Route as PartenairesIndexRouteImport } from './routes/partenaires/index'
 import { Route as PortailIndexRouteImport } from './routes/portail/index'
 import { Route as PortailAcheteurRouteImport } from './routes/portail/acheteur'
+import { Route as PortailEntrepriseRouteImport } from './routes/portail/entreprise'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
 import { Route as ApiFilesIdRouteImport } from './routes/api/files/$id'
 import { Route as ApiPartnerMilestoneProofRouteImport } from './routes/api/partner/milestone-proof'
@@ -273,6 +274,11 @@ const PortailAcheteurRoute = PortailAcheteurRouteImport.update({
   path: '/portail/acheteur',
   getParentRoute: () => rootRouteImport,
 } as any)
+const PortailEntrepriseRoute = PortailEntrepriseRouteImport.update({
+  id: '/portail/entreprise',
+  path: '/portail/entreprise',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiAuthSplatRoute = ApiAuthSplatRouteImport.update({
   id: '/api/auth/$',
   path: '/api/auth/$',
@@ -400,6 +406,7 @@ export interface FileRoutesByFullPath {
   '/invitation/$id': typeof InvitationIdRoute
   '/legal/$slug': typeof LegalSlugRoute
   '/portail/acheteur': typeof PortailAcheteurRoute
+  '/portail/entreprise': typeof PortailEntrepriseRoute
   '/contrats/': typeof ContratsIndexRoute
   '/demandes/': typeof DemandesIndexRoute
   '/partenaires/': typeof PartenairesIndexRoute
@@ -460,6 +467,7 @@ export interface FileRoutesByTo {
   '/invitation/$id': typeof InvitationIdRoute
   '/legal/$slug': typeof LegalSlugRoute
   '/portail/acheteur': typeof PortailAcheteurRoute
+  '/portail/entreprise': typeof PortailEntrepriseRoute
   '/contrats': typeof ContratsIndexRoute
   '/demandes': typeof DemandesIndexRoute
   '/partenaires': typeof PartenairesIndexRoute
@@ -521,6 +529,7 @@ export interface FileRoutesById {
   '/invitation/$id': typeof InvitationIdRoute
   '/legal/$slug': typeof LegalSlugRoute
   '/portail/acheteur': typeof PortailAcheteurRoute
+  '/portail/entreprise': typeof PortailEntrepriseRoute
   '/contrats/': typeof ContratsIndexRoute
   '/demandes/': typeof DemandesIndexRoute
   '/partenaires/': typeof PartenairesIndexRoute
@@ -583,6 +592,7 @@ export interface FileRouteTypes {
     | '/invitation/$id'
     | '/legal/$slug'
     | '/portail/acheteur'
+    | '/portail/entreprise'
     | '/contrats/'
     | '/demandes/'
     | '/partenaires/'
@@ -643,6 +653,7 @@ export interface FileRouteTypes {
     | '/invitation/$id'
     | '/legal/$slug'
     | '/portail/acheteur'
+    | '/portail/entreprise'
     | '/contrats'
     | '/demandes'
     | '/partenaires'
@@ -703,6 +714,7 @@ export interface FileRouteTypes {
     | '/invitation/$id'
     | '/legal/$slug'
     | '/portail/acheteur'
+    | '/portail/entreprise'
     | '/contrats/'
     | '/demandes/'
     | '/partenaires/'
@@ -764,6 +776,7 @@ export interface RootRouteChildren {
   InvitationIdRoute: typeof InvitationIdRoute
   LegalSlugRoute: typeof LegalSlugRoute
   PortailAcheteurRoute: typeof PortailAcheteurRoute
+  PortailEntrepriseRoute: typeof PortailEntrepriseRoute
   ContratsIndexRoute: typeof ContratsIndexRoute
   DemandesIndexRoute: typeof DemandesIndexRoute
   PartenairesIndexRoute: typeof PartenairesIndexRoute
@@ -1076,6 +1089,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PortailAcheteurRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/portail/entreprise': {
+      id: '/portail/entreprise'
+      path: '/portail/entreprise'
+      fullPath: '/portail/entreprise'
+      preLoaderRoute: typeof PortailEntrepriseRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/auth/$': {
       id: '/api/auth/$'
       path: '/api/auth/$'
@@ -1236,6 +1256,7 @@ const rootRouteChildren: RootRouteChildren = {
   InvitationIdRoute: InvitationIdRoute,
   LegalSlugRoute: LegalSlugRoute,
   PortailAcheteurRoute: PortailAcheteurRoute,
+  PortailEntrepriseRoute: PortailEntrepriseRoute,
   ContratsIndexRoute: ContratsIndexRoute,
   DemandesIndexRoute: DemandesIndexRoute,
   PartenairesIndexRoute: PartenairesIndexRoute,

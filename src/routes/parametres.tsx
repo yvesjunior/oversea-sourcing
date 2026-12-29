@@ -23,6 +23,7 @@ import {
   NOTIFICATION_TYPES,
   type NotificationPrefs,
 } from "@/lib/notification-types";
+import { CompanyDetailsForm } from "@/components/company/CompanyDetailsForm";
 import { AuditJournal } from "@/components/osi/AuditJournal";
 import { transferOwnershipFn } from "@/lib/team-fns";
 import {
@@ -40,6 +41,10 @@ import {
 import { applyTheme, isThemeColor, THEME_KEYS, THEMES, type ThemeColor } from "@/lib/themes";
 
 export const Route = createFileRoute("/parametres")({
+  // `?tab=organisation`: the contract page sends a customer straight to the
+  // company details it is waiting for.
+  validateSearch: (search: Record<string, unknown>): { tab?: string } =>
+    typeof search["tab"] === "string" ? { tab: search["tab"] } : {},
   head: () => ({ meta: [{ title: "Paramètres | OSI" }] }),
   loader: async (): Promise<SettingsData> => await getSettingsFn(),
   component: Parametres,
@@ -179,15 +184,16 @@ function RenamePanel({ currentName, onRenamed }: { currentName: string; onRename
   );
 }
 
-/** Organisation profile (owner, 2026-08-26) — the company's legal & tax
- *  identity, on non-individual workspaces only. The workspace owner edits;
- *  every other member sees the same fields read-only (visible, not hidden —
- *  the app's rule). */
+/** The workspace's company details (organisation profile, 2026-08-26). The
+ *  workspace owner edits; every other member sees the same fields read-only
+ *  (visible, not hidden — the app's rule).
+ *
+ *  On EVERY workspace since 2026-12-28, Basic included: they are what a
+ *  customer owes before an order contract is signed, and never before
+ *  (src/lib/company-details.ts) — and a Basic account orders too. */
 function OrganizationPanel({ isOwner }: { isOwner: boolean }) {
   const { t } = useTranslation();
   const [profile, setProfile] = useState<OrganizationProfileData | null>(null);
-  const [saving, setSaving] = useState(false);
-  const [saved, setSaved] = useState(false);
 
   useEffect(() => {
     void getOrganizationProfileFn().then(setProfile);
@@ -195,65 +201,19 @@ function OrganizationPanel({ isOwner }: { isOwner: boolean }) {
 
   if (!profile) return <p className="text-sm text-muted-foreground">…</p>;
 
-  const set = (key: keyof OrganizationProfileData) => (value: string) => {
-    setSaved(false);
-    setProfile((current) => (current ? { ...current, [key]: value } : current));
-  };
-
-  const save = async () => {
-    setSaving(true);
-    try {
-      const result = await updateOrganizationProfileFn({ data: profile });
-      setSaved(result.ok);
-    } finally {
-      setSaving(false);
-    }
-  };
-
-  const field = (key: keyof OrganizationProfileData, autoComplete?: string) => (
-    <div className="grid gap-1.5">
-      <Label htmlFor={`org-${key}`}>{t(`settings.orgFields.${key}`)}</Label>
-      <Input
-        id={`org-${key}`}
-        value={profile[key]}
-        onChange={(e) => set(key)(e.target.value)}
-        disabled={!isOwner}
-        {...(autoComplete ? { autoComplete } : {})}
-        className={isOwner ? "" : "text-muted-foreground"}
-      />
-    </div>
-  );
-
   return (
     <section className="card-surface max-w-xl space-y-5 p-6">
+      <div>
+        <p className="text-sm font-semibold">{t("company.settingsTitle")}</p>
+        <p className="mt-1 text-xs text-muted-foreground">{t("company.settingsIntro")}</p>
+      </div>
       {!isOwner && <p className="text-xs text-muted-foreground">{t("settings.ownerOnly")}</p>}
-      <div>
-        <p className="mb-3 text-sm font-semibold">{t("settings.orgInfoTitle")}</p>
-        <div className="grid gap-4 sm:grid-cols-2">
-          {field("legalName", "organization")}
-          {field("website", "url")}
-          {field("phone", "tel")}
-          {field("countryCode", "country")}
-          {field("addressLine", "street-address")}
-          {field("city", "address-level2")}
-          {field("postalCode", "postal-code")}
-        </div>
-      </div>
-      <div>
-        <p className="mb-3 text-sm font-semibold">{t("settings.orgTaxTitle")}</p>
-        <div className="grid gap-4 sm:grid-cols-2">
-          {field("registrationNumber")}
-          {field("taxId")}
-        </div>
-      </div>
-      {isOwner && (
-        <div className="flex items-center gap-3">
-          <Button size="sm" disabled={saving} onClick={() => void save()}>
-            {t("settings.save")}
-          </Button>
-          {saved && <span className="text-xs text-emerald-600">{t("settings.savedShort")}</span>}
-        </div>
-      )}
+      <CompanyDetailsForm
+        idPrefix="org"
+        initial={profile}
+        readOnly={!isOwner}
+        onSave={async (details) => (await updateOrganizationProfileFn({ data: details })).ok}
+      />
     </section>
   );
 }
@@ -1093,6 +1053,7 @@ function Parametres() {
   const { t } = useTranslation();
   const router = useRouter();
   const data = Route.useLoaderData();
+  const { tab } = Route.useSearch();
   const refresh = () => void router.invalidate();
 
   if (!data) {
@@ -1110,16 +1071,16 @@ function Parametres() {
         </p>
       </header>
 
-      <Tabs defaultValue="profil">
+      <Tabs defaultValue={tab === "organisation" ? "organisation" : "profil"}>
         <TabsList>
           <TabsTrigger value="profil" className={TAB_TRIGGER}>
             {t("settings.tabProfile")}
           </TabsTrigger>
-          {data.workspace.type !== "individual" && (
-            <TabsTrigger value="organisation" className={TAB_TRIGGER}>
-              {t("settings.tabOrganisation")}
-            </TabsTrigger>
-          )}
+          {/* On every workspace since 2026-12-28: a Basic account orders
+              too, and owes its company details before the order contract. */}
+          <TabsTrigger value="organisation" className={TAB_TRIGGER}>
+            {t("settings.tabOrganisation")}
+          </TabsTrigger>
           <TabsTrigger value="abonnement" className={TAB_TRIGGER}>
             {t("settings.tabSubscription")}
           </TabsTrigger>
@@ -1156,19 +1117,17 @@ function Parametres() {
             <DangerZone workspaceName={data.workspace.name} type={data.workspace.type} />
           )}
         </TabsContent>
-        {data.workspace.type !== "individual" && (
-          <TabsContent value="organisation" className="mt-3 space-y-4">
-            {isOwner && data.workspace.type === "enterprise" && (
-              <RenamePanel currentName={data.workspace.name} onRenamed={refresh} />
-            )}
-            <OrganizationPanel isOwner={isOwner} />
-            {/* Never offered on the internal OSI workspace (server refuses
-                it too) — owner decision 2026-08-26. */}
-            {isOwner && data.workspace.type === "enterprise" && (
-              <DangerZone workspaceName={data.workspace.name} type={data.workspace.type} />
-            )}
-          </TabsContent>
-        )}
+        <TabsContent value="organisation" className="mt-3 space-y-4">
+          {isOwner && data.workspace.type === "enterprise" && (
+            <RenamePanel currentName={data.workspace.name} onRenamed={refresh} />
+          )}
+          <OrganizationPanel isOwner={isOwner} />
+          {/* Never offered on the internal OSI workspace (server refuses
+              it too) — owner decision 2026-08-26. */}
+          {isOwner && data.workspace.type === "enterprise" && (
+            <DangerZone workspaceName={data.workspace.name} type={data.workspace.type} />
+          )}
+        </TabsContent>
         <TabsContent value="abonnement" className="mt-3">
           <AbonnementPanel data={data} />
         </TabsContent>

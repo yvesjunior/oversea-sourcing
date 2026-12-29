@@ -88,6 +88,11 @@ export const EXTERNAL_FNS = {
   // 2026-12-28: may the caller bring its own contract to this dossier of its
   // own — and if not, why.
   getMyPartyContractStateFn: "one of the caller's own dossiers, by id",
+  // Company details (2026-12-28): what the caller's OWN supplier declares
+  // about itself, owed before an order contract is signed. Refused for a
+  // supplier the caller does not answer for.
+  getMyCompaniesFn: "the details of the caller's own supplier(s)",
+  saveMyCompanyFn: "the details of one of the caller's own suppliers",
   // Production (V27): the milestones that are the supplier's own work, on a
   // dossier their supplier is a party to.
   planMyMilestoneFn: "the planned date of the caller's own milestone",

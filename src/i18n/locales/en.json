@@ -139,20 +139,7 @@
       "portal_rfq_declined": "Requests for quotation declined by suppliers in the portal — OSI team",
       "contract_provided": "Contract brought by a party (a client or a supplier uploaded their own contract)"
     },
-    "tabOrganisation": "Organisation",
-    "orgInfoTitle": "Organisation information",
-    "orgTaxTitle": "Tax information",
-    "orgFields": {
-      "legalName": "Legal name",
-      "website": "Website",
-      "phone": "Phone",
-      "countryCode": "Country (code)",
-      "addressLine": "Address",
-      "city": "City",
-      "postalCode": "Postal code",
-      "registrationNumber": "Registration number",
-      "taxId": "Tax number (VAT/GST)"
-    },
+    "tabOrganisation": "Company",
     "dangerTitle": "Danger zone — delete this account",
     "dangerHintOrg": "Deletes the organisation workspace and ALL its data (requests, reports, files, members list). Members whose only workspace this is lose their account — including you. This cannot be undone.",
     "dangerHintIndividual": "Deletes your workspace, all its data and your user account. This cannot be undone.",
@@ -1145,6 +1132,7 @@
     "source.store_wiped": "Source store wiped",
     "sourcing.updated": "Sourcing preferences updated",
     "org_profile.updated": "Organisation profile updated",
+    "supplier_profile.updated": "Supplier company details updated",
     "workspace.renamed": "Workspace renamed",
     "platform_role.updated": "Platform role changed",
     "log.purged": "Journal purged",
@@ -1488,7 +1476,10 @@
       "mandate_first": "The purchase order names the client and the supplier to each other: it leaves only once the client has signed the mandate.",
       "not_pending": "This party is no longer awaiting signature.",
       "not_found": "Not found.",
-      "closed": "This dossier is closed."
+      "closed": "This dossier is closed.",
+      "own_company_details": "Your company details are required before signing.",
+      "other_company_details": "The other party has not provided its company details yet.",
+      "company_details": "Both companies must have provided their details before any signature."
     },
     "viewSignedDoc": "View",
     "canSignInPortal": "Can also sign in its supplier portal.",
@@ -2637,7 +2628,9 @@
       "not_your_party": "This signature line is not yours.",
       "external_party": "This contract is signed on paper.",
       "forbidden": "You cannot sign this contract.",
-      "not_found": "This contract cannot be found."
+      "not_found": "This contract cannot be found.",
+      "own_company_details": "Your company details are required before signing.",
+      "other_company_details": "The other party has not provided its company details yet."
     },
     "status": {
       "sent": "To sign",
@@ -2904,5 +2897,53 @@
       "not_pdf": "The contract must be a PDF file.",
       "failed": "The upload did not go through. Try again."
     }
+  },
+  "company": {
+    "title": "Company details",
+    "intro": "This contract binds the buyer and the supplier for an order. Each provides its company details before it is signed. They are asked once: later contracts find them.",
+    "ready": "Both companies have provided their details: the contract can be signed.",
+    "you": "you",
+    "complete": "Complete",
+    "incomplete": "To complete",
+    "yoursMissing": "Your company details are required before signing.",
+    "yoursOwnerOnly": "Your company details are required before signing. Only the workspace owner can enter them, in Settings › Company.",
+    "waiting": "Waiting for {{name}}’s company details.",
+    "missingCount_one": "{{count}} detail missing.",
+    "missingCount_other": "{{count}} details missing.",
+    "fill": "Complete my details",
+    "edit": "Edit",
+    "staffFill": "Enter for the supplier",
+    "staffHint": "From the supplier’s documents, when it has no account. If it has one, it enters them itself in its portal.",
+    "group": {
+      "identity": "Company identity",
+      "address": "Address",
+      "contact": "Contact",
+      "signatory": "Signatory"
+    },
+    "field": {
+      "legalName": "Legal name",
+      "registrationNumber": "Company number",
+      "taxId": "Tax number (VAT, GST-QST)",
+      "addressLine": "Address",
+      "city": "City",
+      "postalCode": "Postal code",
+      "countryCode": "Country (2-letter code)",
+      "phone": "Phone",
+      "website": "Website",
+      "signatoryName": "Signatory’s name",
+      "signatoryTitle": "Signatory’s title"
+    },
+    "requiredHint": "Fields marked * are required before an order contract is signed. Nothing is required before that.",
+    "formComplete": "Details complete.",
+    "formMissing": "Missing: {{fields}}.",
+    "save": "Save",
+    "saved": "Saved",
+    "failed": "The details could not be saved. Try again.",
+    "nav": "My company",
+    "pageTitle": "My company",
+    "pageIntro": "Your company details are asked when you are about to sign an order contract with a buyer, not before. You enter them once; the buyer reads them on the contract, as you read theirs.",
+    "pageNone": "No company is attached to your account.",
+    "settingsTitle": "Company details",
+    "settingsIntro": "Asked when you are about to sign an order contract with a supplier, not before. The supplier reads them on the contract, as you read theirs."
   }
 }

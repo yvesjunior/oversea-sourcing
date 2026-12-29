@@ -663,6 +663,42 @@ export const supplierUser = pgTable(
 );
 
 /**
+ * A supplier's company details (2026-12-28) — the supplier's side of what
+ * `organization_profile` is for a customer: who the company is in law, and
+ * who signs for it. Owed by BOTH sides before a contract that binds them for
+ * an order is signed, and never before (src/lib/company-details.ts).
+ *
+ * One row per supplier, not per dossier: given once, read on every contract.
+ * Written by the supplier's own people in the portal, or by staff from the
+ * supplier's paperwork when it has no account. Kept apart from `supplier`:
+ * that row is OSI's directory entry, found by research; this one is what the
+ * company declares about itself.
+ */
+export const supplierProfile = pgTable(
+  "supplier_profile",
+  {
+    id: text("id").primaryKey(),
+    supplierId: text("supplier_id")
+      .notNull()
+      .references(() => supplier.id, { onDelete: "cascade" }),
+    legalName: text("legal_name"),
+    website: text("website"),
+    phone: text("phone"),
+    addressLine: text("address_line"),
+    city: text("city"),
+    postalCode: text("postal_code"),
+    countryCode: text("country_code"),
+    registrationNumber: text("registration_number"),
+    taxId: text("tax_id"),
+    signatoryName: text("signatory_name"),
+    signatoryTitle: text("signatory_title"),
+    updatedBy: text("updated_by").references(() => user.id, { onDelete: "set null" }),
+    updatedAt: timestamp("updated_at").notNull().defaultNow(),
+  },
+  (table) => [uniqueIndex("supplier_profile_supplier_uq").on(table.supplierId)],
+);
+
+/**
  * A partner (Phase V · V21): a company that does for a dossier what neither
  * the buyer, the supplier nor OSI does — moves the goods, inspects them,
  * clears them, insures them, holds the money.
@@ -1332,6 +1368,11 @@ export const organizationProfile = pgTable(
     registrationNumber: text("registration_number"),
     /** Tax identifier (TVA/TPS-TVQ/VAT number). */
     taxId: text("tax_id"),
+    /** Who signs for the company, and in what capacity (2026-12-28) — owed
+     *  with the rest before an order contract is signed
+     *  (src/lib/company-details.ts). */
+    signatoryName: text("signatory_name"),
+    signatoryTitle: text("signatory_title"),
     updatedBy: text("updated_by").references(() => user.id, { onDelete: "set null" }),
     updatedAt: timestamp("updated_at").notNull().defaultNow(),
   },

@@ -4,6 +4,14 @@
 // member list are owner territory, profile is the caller's own).
 
 import { createServerFn } from "@tanstack/react-start";
+import {
+  EMPTY_COMPANY_DETAILS,
+  cleanCompanyDetails,
+  companyDetailsComplete,
+  companyDetailsInput,
+  toCompanyDetails,
+  type CompanyDetails,
+} from "@/lib/company-details";
 import { z } from "zod";
 
 export type SettingsData = {
@@ -328,31 +336,17 @@ export const updateSourcingRulesFn = createServerFn({ method: "POST" })
     return { ok: true };
   });
 
-/** Organisation profile (owner, 2026-08-26) — legal & tax identity of a
- *  non-individual workspace. Any member reads; only the owner writes. */
-export type OrganizationProfileData = {
-  legalName: string;
-  website: string;
-  phone: string;
-  addressLine: string;
-  city: string;
-  postalCode: string;
-  countryCode: string;
-  registrationNumber: string;
-  taxId: string;
-};
+/** Organisation profile (owner, 2026-08-26) — the company's legal & tax
+ *  identity. Any member reads; only the owner writes.
+ *
+ *  Since 2026-12-28 it is the customer's COMPANY DETAILS, owed before a
+ *  contract that binds it to a supplier for an order is signed, and never
+ *  before (src/lib/company-details.ts) — on every workspace, Basic included:
+ *  a Basic account places orders too. The same eleven fields, the same
+ *  cleaning and the same "what is missing" as a supplier's. */
+export type OrganizationProfileData = CompanyDetails;
 
-const EMPTY_ORG_PROFILE: OrganizationProfileData = {
-  legalName: "",
-  website: "",
-  phone: "",
-  addressLine: "",
-  city: "",
-  postalCode: "",
-  countryCode: "",
-  registrationNumber: "",
-  taxId: "",
-};
+const EMPTY_ORG_PROFILE: OrganizationProfileData = EMPTY_COMPANY_DETAILS;
 
 export const getOrganizationProfileFn = createServerFn({ method: "GET" }).handler(
   async (): Promise<OrganizationProfileData> => {
@@ -369,36 +363,13 @@ export const getOrganizationProfileFn = createServerFn({ method: "GET" }).handle
     const row = await db.query.organizationProfile.findFirst({
       where: eq(schema.organizationProfile.organizationId, caller.workspaceId),
     });
-    if (!row) return EMPTY_ORG_PROFILE;
-    return {
-      legalName: row.legalName ?? "",
-      website: row.website ?? "",
-      phone: row.phone ?? "",
-      addressLine: row.addressLine ?? "",
-      city: row.city ?? "",
-      postalCode: row.postalCode ?? "",
-      countryCode: row.countryCode ?? "",
-      registrationNumber: row.registrationNumber ?? "",
-      taxId: row.taxId ?? "",
-    };
+    return toCompanyDetails(row);
   },
 );
 
 export const updateOrganizationProfileFn = createServerFn({ method: "POST" })
-  .inputValidator(
-    z.object({
-      legalName: z.string().trim().max(160),
-      website: z.string().trim().max(200),
-      phone: z.string().trim().max(40),
-      addressLine: z.string().trim().max(200),
-      city: z.string().trim().max(80),
-      postalCode: z.string().trim().max(20),
-      countryCode: z.string().trim().toUpperCase().max(2),
-      registrationNumber: z.string().trim().max(60),
-      taxId: z.string().trim().max(60),
-    }),
-  )
-  .handler(async ({ data }): Promise<{ ok: boolean }> => {
+  .inputValidator(companyDetailsInput)
+  .handler(async ({ data: typed }): Promise<{ ok: boolean }> => {
     const [{ requireWorkspaceRole }, { getRequest }, { db }, schema] = await Promise.all([
       import("@/server/workspace-guard"),
       import("@tanstack/react-start/server"),
@@ -409,6 +380,10 @@ export const updateOrganizationProfileFn = createServerFn({ method: "POST" })
     const caller = await requireWorkspaceRole(getRequest().headers, "owner");
     if (!caller) return { ok: false };
 
+    const data = cleanCompanyDetails(typed);
+    const before = await db.query.organizationProfile.findFirst({
+      where: (profile, { eq: same }) => same(profile.organizationId, caller.workspaceId),
+    });
     const nullable = (value: string) => (value === "" ? null : value);
     const columns = {
       legalName: nullable(data.legalName),
@@ -420,6 +395,8 @@ export const updateOrganizationProfileFn = createServerFn({ method: "POST" })
       countryCode: nullable(data.countryCode),
       registrationNumber: nullable(data.registrationNumber),
       taxId: nullable(data.taxId),
+      signatoryName: nullable(data.signatoryName),
+      signatoryTitle: nullable(data.signatoryTitle),
       updatedBy: caller.userId,
       updatedAt: new Date(),
     };
@@ -440,6 +417,12 @@ export const updateOrganizationProfileFn = createServerFn({ method: "POST" })
       organizationName: workspace?.name ?? null,
       action: "org_profile.updated",
     });
+    // The details an order contract was waiting for may just have come in:
+    // tell the supplier's side it can sign (src/server/company-details.ts).
+    if (companyDetailsComplete(data) && !companyDetailsComplete(before)) {
+      const { announceReady } = await import("@/server/company-details");
+      await announceReady({ kind: "buyer", workspaceId: caller.workspaceId });
+    }
     return { ok: true };
   });
 

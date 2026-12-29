@@ -139,20 +139,7 @@
       "portal_rfq_declined": "Appels d’offres déclinés par les fournisseurs sur le portail — équipe OSI",
       "contract_provided": "Contrat déposé par une partie (un client ou un fournisseur a déposé son propre contrat)"
     },
-    "tabOrganisation": "Organisation",
-    "orgInfoTitle": "Informations de l’organisation",
-    "orgTaxTitle": "Informations fiscales",
-    "orgFields": {
-      "legalName": "Raison sociale",
-      "website": "Site web",
-      "phone": "Téléphone",
-      "countryCode": "Pays (code)",
-      "addressLine": "Adresse",
-      "city": "Ville",
-      "postalCode": "Code postal",
-      "registrationNumber": "Numéro d’entreprise",
-      "taxId": "Numéro de taxe (TVA/TPS-TVQ)"
-    },
+    "tabOrganisation": "Entreprise",
     "dangerTitle": "Zone de danger — supprimer ce compte",
     "dangerHintOrg": "Supprime l’espace de l’organisation et TOUTES ses données (demandes, rapports, fichiers, membres). Les membres dont c’est le seul espace perdent leur compte — vous y compris. Action irréversible.",
     "dangerHintIndividual": "Supprime votre espace, toutes ses données et votre compte utilisateur. Action irréversible.",
@@ -1145,6 +1132,7 @@
     "source.store_wiped": "Store de source purgé",
     "sourcing.updated": "Préférences de sourcing modifiées",
     "org_profile.updated": "Profil d’organisation modifié",
+    "supplier_profile.updated": "Renseignements d’un fournisseur modifiés",
     "workspace.renamed": "Espace renommé",
     "platform_role.updated": "Rôle plateforme modifié",
     "log.purged": "Journal purgé",
@@ -1488,7 +1476,10 @@
       "mandate_first": "Le bon de commande nomme le client et le fournisseur l’un à l’autre : il ne part qu’une fois le mandat signé par le client.",
       "not_pending": "Cette partie n'attend plus de signature.",
       "not_found": "Introuvable.",
-      "closed": "Ce dossier est clos."
+      "closed": "Ce dossier est clos.",
+      "own_company_details": "Les renseignements de votre entreprise sont demandés avant la signature.",
+      "other_company_details": "L’autre partie n’a pas encore fourni les renseignements de son entreprise.",
+      "company_details": "Les deux entreprises doivent avoir fourni leurs renseignements avant toute signature."
     },
     "viewSignedDoc": "Voir",
     "canSignInPortal": "Peut aussi signer dans son portail fournisseur.",
@@ -2637,7 +2628,9 @@
       "not_your_party": "Cette ligne de signature n’est pas la vôtre.",
       "external_party": "Ce contrat se signe sur papier.",
       "forbidden": "Vous ne pouvez pas signer ce contrat.",
-      "not_found": "Ce contrat est introuvable."
+      "not_found": "Ce contrat est introuvable.",
+      "own_company_details": "Les renseignements de votre entreprise sont demandés avant la signature.",
+      "other_company_details": "L’autre partie n’a pas encore fourni les renseignements de son entreprise."
     },
     "status": {
       "sent": "À signer",
@@ -2904,5 +2897,53 @@
       "not_pdf": "Le contrat doit être un fichier PDF.",
       "failed": "Le dépôt n’a pas abouti. Réessayez."
     }
+  },
+  "company": {
+    "title": "Renseignements des entreprises",
+    "intro": "Ce contrat lie l’acheteur et le fournisseur pour une commande. Chacun fournit les renseignements de son entreprise avant qu’il soit signé. Ils sont demandés une seule fois : les contrats suivants les retrouvent.",
+    "ready": "Les deux entreprises ont fourni leurs renseignements : le contrat peut être signé.",
+    "you": "vous",
+    "complete": "Complet",
+    "incomplete": "À compléter",
+    "yoursMissing": "Les renseignements de votre entreprise sont demandés avant la signature.",
+    "yoursOwnerOnly": "Les renseignements de votre entreprise sont demandés avant la signature. Seul le propriétaire de l’espace peut les saisir, dans Paramètres › Entreprise.",
+    "waiting": "En attente des renseignements de {{name}}.",
+    "missingCount_one": "{{count}} renseignement manquant.",
+    "missingCount_other": "{{count}} renseignements manquants.",
+    "fill": "Compléter mes renseignements",
+    "edit": "Modifier",
+    "staffFill": "Saisir pour le fournisseur",
+    "staffHint": "À partir des documents du fournisseur, quand il n’a pas de compte. S’il en a un, il les saisit lui-même dans son portail.",
+    "group": {
+      "identity": "Identité de l’entreprise",
+      "address": "Adresse",
+      "contact": "Coordonnées",
+      "signatory": "Signataire"
+    },
+    "field": {
+      "legalName": "Raison sociale",
+      "registrationNumber": "Numéro d’entreprise",
+      "taxId": "Numéro de taxe (TVA, TPS-TVQ)",
+      "addressLine": "Adresse",
+      "city": "Ville",
+      "postalCode": "Code postal",
+      "countryCode": "Pays (code à 2 lettres)",
+      "phone": "Téléphone",
+      "website": "Site web",
+      "signatoryName": "Nom du signataire",
+      "signatoryTitle": "Fonction du signataire"
+    },
+    "requiredHint": "Les champs marqués * sont demandés avant la signature d’un contrat de commande. Rien n’est exigé avant.",
+    "formComplete": "Renseignements complets.",
+    "formMissing": "Il manque : {{fields}}.",
+    "save": "Enregistrer",
+    "saved": "Enregistré",
+    "failed": "L’enregistrement n’a pas abouti. Réessayez.",
+    "nav": "Mon entreprise",
+    "pageTitle": "Mon entreprise",
+    "pageIntro": "Les renseignements de votre entreprise sont demandés au moment de signer un contrat de commande avec un acheteur, pas avant. Vous les saisissez une seule fois ; l’acheteur les lit sur le contrat, comme vous lisez les siens.",
+    "pageNone": "Aucune entreprise n’est rattachée à votre compte.",
+    "settingsTitle": "Renseignements de l’entreprise",
+    "settingsIntro": "Demandés au moment de signer un contrat de commande avec un fournisseur, pas avant. Le fournisseur les lit sur le contrat, comme vous lisez les siens."
   }
 }

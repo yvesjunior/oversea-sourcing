@@ -2099,6 +2099,61 @@ missing on a dossier.
 `namesBothSides(type)` replaces the three places that asked "is this a
 purchase order?" to decide whether a contract names the buyer to the supplier.
 
+### Company details at contract time (2026-12-28, built — not deployed)
+
+The meeting of 2026-12-07 asked for a "company validation" modelled on Wise.
+The owner settled what it is (2026-12-28): *"that validation is only require
+when a contract is about to be made between party for an order, all parties
+should provide detailed information of their company, not needed are account
+creation time"*. So there is **no check at sign-up, no "under review"
+account, nothing closed while a customer searches or receives offers.** One
+step waits, and only that one:
+
+> A contract that binds the buyer and the supplier to each other for an
+> order is not signed — in the platform, in the portal, or on paper recorded
+> by staff — until **both** companies have given their details.
+
+- **Which contracts.** Those that name both sides (`namesBothSides`): the
+  purchase order and a party's own contract. **Not OSI's mandate**, which is
+  between OSI and its client. `requiresCompanyDetails(type)`.
+- **What is owed** (`REQUIRED_COMPANY_DETAILS`, `src/lib/company-details.ts`):
+  legal name, company number, tax number, address, city, country, phone, and
+  the signatory's name and title. Website and postal code are optional. **No
+  document, no bank details** (owner's defaults, 2026-12-28).
+- **Once per company, and nobody approves it.** The step opens the moment the
+  last field is in; the next contract finds the details already there. Staff
+  read them on the contract — they do not validate them.
+- **Where each side gives them.** The customer: Paramètres › **Entreprise**
+  (`organization_profile`, plus `signatory_name` / `signatory_title`) — the
+  tab is now shown on **every** workspace, Basic included, and only the
+  workspace's owner writes. The supplier: **« Mon entreprise »** in the
+  portal (`/portail/entreprise`, table `supplier_profile`, one row per
+  supplier). A supplier with no account: **staff type them from its
+  paperwork** on the contract page (`saveContractSupplierCompanyFn`,
+  permission `contracts`) — the same people who record its paper signature.
+  One form for the three (`CompanyDetailsForm`); a half-filled form saves.
+- **What the contract page shows** (`ContractCompaniesCard`, on
+  `/contrats/$id` and `/portail/contrat/$id`): each company, complete or not;
+  to its own people, the way to the form; to the other side, that it is
+  waited for. Once a company is complete, **the other side reads its
+  details** — a party sees who it contracts with. Never before the reveal:
+  such a contract does not exist for the buyer or the supplier until the
+  mandate is signed.
+- **Enforced on the server, three times.** `companyDetailsVerdict` is asked by
+  the buyer's signature and staff's paper record (`signature-fns.ts`) and by
+  the supplier's portal signature (`signAsSupplier`); refusals
+  `own_company_details`, `other_company_details`, `company_details`. The
+  buttons follow the same rule (`canSignNow`, `canRecordManualNow`). A test
+  reads the source: a way of recording a signature that does not ask fails
+  the suite.
+- **The one who waited is told.** When a company completes its details and a
+  contract becomes signable, the other side gets `contract_to_sign` again
+  (`announceReady`) — it had come once and could not sign.
+- **What it does not do.** Sending a contract or uploading one is not held
+  back: only signatures are. The details are not checked against a registry.
+  The dev demo snapshots (V6) predate this: a purchase order signed live in
+  the demo will ask for both companies' details first.
+
 ## 2 · How a request works
 
 ```
@@ -4028,7 +4083,8 @@ erDiagram
 | `platform_setting`   | ✅ 2026-11-14 (0046, Phase V · V01) — platform-wide settings, ONE value per key for every client; a missing row means the default. Keys, types, ranges and defaults live in the registry `src/lib/platform-settings.ts`, so a new knob is a registry entry and not a migration. Edited from `/interne/parametres` (`settings` permission, owner by default); every change is in `audit_log` with the old and new value |
 | `plan` / `subscription` | limits as rows (daily, lifetime, seats, `quota_scope`, `audience`, `suppliers_returned`, `model_tier`); one subscription per workspace |
 | `notification` / `notification_pref` | ✅ E9 — in-app inbox (type + params, rendered in the viewer's language) and per-user channel preferences |
-| `organization_profile` | ✅ 2026-08-26 — legal and tax identity of a company workspace |
+| `organization_profile` | ✅ 2026-08-26 — legal and tax identity of a company workspace. 2026-12-28 (0073): `signatory_name`, `signatory_title`; it is the customer's **company details**, owed before an order contract is signed, on every workspace (Basic included) |
+| `supplier_profile`   | ✅ 2026-12-28 (0073) — a supplier's company details, the same eleven fields: one row per supplier, written by its own people in the portal or by staff from its paperwork. Apart from `supplier`, which is OSI's directory entry |
 | `quote`              | ✅ P1 (0033) — one soumission per supplier asked; `decline_reason` + `sent_at` (0040); `round_id` (0048); `channel` (0050, V08 — the route the answer came by, null until there is one; existing answers backfilled `staff`); `responded_at` is the time the supplier answered, typed by staff on that route; **`quote_one_accepted_per_request_uq`** enforces no splitting |
 | `deal` / `deal_event` | ✅ P1 — the dossier de transaction opened by ONE acceptance; amount/currency/incoterm snapshots; two-act closure (`reviewed` before `closed`); `decision_pack_id` (0054, Phase V · V13) — the pack the offer was chosen from, null on the report flow |
 | `contract` / `contract_party` / `contract_event` | ✅ P1/P5/P6 — text frozen in `content` at draft time; parties are ROWS with name snapshots; the permanent signature trail (never purged, unlike `audit_log`) |

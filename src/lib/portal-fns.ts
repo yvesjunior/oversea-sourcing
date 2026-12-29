@@ -10,10 +10,12 @@
 
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
+import { companyDetailsInput } from "@/lib/company-details";
 import type { DossierView } from "@/lib/dossier";
 import { MILESTONE_KINDS, isMilestoneKind } from "@/lib/milestones";
 import type { PartyContractGate } from "@/lib/party-contract";
 import type { OpenBuyerSpaceResult } from "@/server/buyer-space";
+import type { SupplierCompany } from "@/server/company-details";
 import type { DossierSummary, DossierWriteResult } from "@/server/dossier";
 import type { MilestoneWriteResult } from "@/server/milestones";
 import type { PortalRfqDetail, PortalRfqSummary, PortalWriteResult } from "@/server/portal";
@@ -24,6 +26,7 @@ import type {
 } from "@/server/signatures";
 
 export type {
+  SupplierCompany,
   OpenBuyerSpaceResult,
   PortalRfqDetail,
   PortalRfqSummary,
@@ -225,6 +228,44 @@ export const signMyContractFn = createServerFn({ method: "POST" })
       userAgent: headers.get("user-agent") ?? null,
     });
   });
+
+// ── the supplier's company details (2026-12-28) ─────────────────────────────
+//
+// Owed by both sides before a contract that binds them for an order is
+// signed, and never before (src/lib/company-details.ts). The supplier's own
+// people give theirs here — for the supplier(s) they answer for, and no
+// other.
+
+/** The caller's own companies, with what each has given. */
+export const getMyCompaniesFn = createServerFn({ method: "GET" }).handler(
+  async (): Promise<SupplierCompany[] | null> => {
+    const who = await caller();
+    if (!who) return null;
+    const { listSupplierCompanies } = await import("@/server/company-details");
+    return listSupplierCompanies(who.supplierIds);
+  },
+);
+
+/** Save the details of one of the caller's own companies. */
+export const saveMyCompanyFn = createServerFn({ method: "POST" })
+  .inputValidator(
+    z.object({ supplierId: z.string().min(1).max(100), details: companyDetailsInput }),
+  )
+  .handler(
+    async ({ data }): Promise<{ ok: true; complete: boolean } | { ok: false; reason: string }> => {
+      const who = await caller();
+      // Someone else's supplier reads as one that does not exist.
+      if (!who || !who.supplierIds.includes(data.supplierId)) {
+        return { ok: false, reason: "not_found" };
+      }
+      const { saveSupplierCompany } = await import("@/server/company-details");
+      return saveSupplierCompany(data.supplierId, data.details, {
+        userId: who.userId,
+        userName: who.userName,
+        as: "supplier",
+      });
+    },
+  );
 
 // ── production, recorded by the supplier (V27) ──────────────────────────────
 //

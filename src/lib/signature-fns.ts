@@ -194,6 +194,15 @@ export const signContractFn = createServerFn({ method: "POST" })
       maySignForOsi: await effectiveHasPermission(session, "contracts.sign"),
     });
     if (verdict !== "ok") return { ok: false, reason: verdict };
+    // Both companies' details first (2026-12-28): a contract that binds the
+    // buyer and the supplier for an order is not signed before each has said
+    // who it is. OSI's mandate does not wait (src/lib/company-details.ts).
+    const { companyDetailsVerdict } = await import("@/server/company-details");
+    const details = await companyDetailsVerdict(
+      contract,
+      party.role === "buyer" ? "buyer" : "staff",
+    );
+    if (details !== "ok") return { ok: false, reason: details };
 
     const request = getRequest();
     await db
@@ -292,6 +301,11 @@ export const recordManualSignatureFn = createServerFn({ method: "POST" })
     const { canRecordManual } = await import("@/lib/signature");
     const verdict = canRecordManual(contract, party, { maySignForOsi: maySign });
     if (verdict !== "ok") return { ok: false, reason: verdict };
+    // A paper signature waits for the two companies' details like any other
+    // (2026-12-28): staff may type a supplier's from its paperwork first.
+    const { companyDetailsVerdict } = await import("@/server/company-details");
+    const details = await companyDetailsVerdict(contract, "staff");
+    if (details !== "ok") return { ok: false, reason: details };
 
     await db
       .update(schema.contractParty)

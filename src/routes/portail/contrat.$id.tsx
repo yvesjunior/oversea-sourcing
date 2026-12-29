@@ -2,6 +2,7 @@ import { useState } from "react";
 import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
 import { ArrowLeft, FileText, Loader2, PenLine } from "lucide-react";
 import { useTranslation } from "react-i18next";
+import { ContractCompaniesCard } from "@/components/company/ContractCompaniesCard";
 import { Button } from "@/components/ui/button";
 import { formatDayTime } from "@/lib/instant";
 import { getMyContractFn, signMyContractFn } from "@/lib/portal-fns";
@@ -145,6 +146,11 @@ function SupplierContract() {
           ))}
         </ul>
       </div>
+
+      {/* Both companies' details come before any signature (2026-12-28). */}
+      {contract.companies && (
+        <ContractCompaniesCard companies={contract.companies} viewer="supplier" />
+      )}
 
       <div className="card-surface p-5">
         <h2 className="text-sm font-semibold">{t("portalContract.signTitle")}</h2>

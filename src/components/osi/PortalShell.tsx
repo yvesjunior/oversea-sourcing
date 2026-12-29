@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { Link, useRouter } from "@tanstack/react-router";
-import { ArrowLeftRight, LogOut } from "lucide-react";
+import { ArrowLeftRight, Building2, LogOut } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
 import { LegalFooter } from "@/components/osi/LegalFooter";
@@ -51,6 +51,16 @@ export function PortalShell({
               <span className="hidden truncate text-sm text-muted-foreground sm:inline">
                 {session.user.name || session.user.email}
               </span>
+              {/* The supplier's own company details (2026-12-28): owed before
+                  an order contract is signed, given whenever they like. */}
+              {surface === "supplier" &&
+                (session.supplierAccess || session.external === "supplier") && (
+                  <Button asChild variant="ghost" size="sm">
+                    <Link to="/portail/entreprise">
+                      <Building2 className="size-4" /> {t("company.nav")}
+                    </Link>
+                  </Button>
+                )}
               {/* One address, both sides (2026-12-28). A buyer who also
                   answers for a supplier goes back to their own space; a
                   supplier's person may open one. Never on the Partner Hub. */}

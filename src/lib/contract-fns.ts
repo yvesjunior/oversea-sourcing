@@ -14,6 +14,11 @@ import type {
   ContractStatus,
   ContractType,
 } from "@/database/schema";
+import {
+  companyDetailsInput,
+  type CompanyDetails,
+  type ContractCompanies,
+} from "@/lib/company-details";
 import { isStaleContent, type TemplateLocale } from "@/lib/contract-templates";
 import { namesBothSides } from "@/lib/contract-types";
 import type { PartyContractGate } from "@/lib/party-contract";
@@ -82,6 +87,10 @@ export type ContractView = {
    *  brought it. Both null on a contract OSI drafted. */
   document: { fileId: string; filename: string } | null;
   providedBy: "buyer" | "supplier" | null;
+  /** The two companies' details (2026-12-28): owed by both before a contract
+   *  that binds them for an order is signed. Null on one that does not wait
+   *  (OSI's mandate). */
+  companies: ContractCompanies | null;
   /** Derived, not stored. */
   filter: ContractFilter;
   signed: number;
@@ -131,8 +140,12 @@ function toView(
   portal: { enabled: boolean; withAccount: ReadonlySet<string> },
   /** The names of the files that ARE a contract's document, by file id. */
   filenames: ReadonlyMap<string, string>,
+  /** Both companies' details, or null when this contract does not wait. */
+  companies: ContractCompanies | null,
 ): ContractView {
   const progress = signatureProgress(parties);
+  // No signature of any kind before both companies have given their details.
+  const detailsIn = companies === null || companies.ready;
   return {
     id: contract.id,
     number: contract.number,
@@ -157,6 +170,7 @@ function toView(
         ? { fileId: contract.fileId, filename: filenames.get(contract.fileId) as string }
         : null,
     providedBy: contract.providedBy,
+    companies,
     filter: contractFilter(contract, parties, now),
     signed: progress.signed,
     requiredSignatures: progress.required,
@@ -176,8 +190,9 @@ function toView(
         signedFileId: party.signedFileId,
         isCaller: party.userId === callerUserId,
         mechanism: rules.mechanismFor(party.role),
-        canSignNow: rules.canSignInPlatform(contract, party, signer) === "ok",
+        canSignNow: detailsIn && rules.canSignInPlatform(contract, party, signer) === "ok",
         canRecordManualNow:
+          detailsIn &&
           rules.canRecordManual(contract, party, { maySignForOsi: signer.maySignForOsi }) === "ok",
         canRemindNow: signer.maySend && rules.canRemind(contract, party),
         canSignInPortal:
@@ -347,6 +362,14 @@ export const getContractsFn = createServerFn({ method: "GET" }).handler(
         })
       : [];
     const filenames = new Map(files.map((file) => [file.id, file.filename]));
+    // The two companies' details, for the contracts that wait for them. The
+    // buyer's are the workspace owner's to fill (Paramètres); a supplier's
+    // are staff's to type from its paperwork — its own people do it in the
+    // portal.
+    const companyDetails = await import("@/server/company-details");
+    const book = await companyDetails.loadCompanies(
+      rows.map((r) => ({ workspaceId: r.contract.organizationId, supplierId: r.deal.supplierId })),
+    );
     return {
       contracts: rows.map((r) =>
         toView(
@@ -359,6 +382,16 @@ export const getContractsFn = createServerFn({ method: "GET" }).handler(
           rules,
           portal,
           filenames,
+          companyDetails.contractCompanies(
+            book,
+            r.contract,
+            { buyer: r.organizationName, supplier: r.deal.supplierName },
+            r.deal.supplierId,
+            {
+              buyer: r.contract.organizationId === caller.workspaceId && caller.role === "owner",
+              supplier: canDraft,
+            },
+          ),
         ),
       ),
       pendingDeals,
@@ -763,6 +796,63 @@ export const getPartyContractStateFn = createServerFn({ method: "GET" })
 /** The contract's own trail (brief §3.2) — created, sent, each signature,
  *  each reminder. Deliberately NOT audit_log: the journal is purged at three
  *  months and signature evidence has to outlive that. */
+// ── a supplier's company details, typed by staff (2026-12-28) ───────────────
+//
+// A supplier with an account gives its own in the portal. One without is
+// reached on paper: staff type what its documents say, the same way they
+// record its countersigned PDF. Addressed by CONTRACT, not by supplier: the
+// right to write them comes from working on that contract.
+
+async function contractSupplier(
+  contractId: string,
+): Promise<{ supplierId: string; session: { user: { id: string; name: string } } } | null> {
+  const [{ effectiveHasPermission }, { auth }, { getRequest }, { db }, { eq }, schema] =
+    await Promise.all([
+      import("@/server/workspace-guard"),
+      import("@/server/auth"),
+      import("@tanstack/react-start/server"),
+      import("@/database"),
+      import("drizzle-orm"),
+      import("@/database/schema"),
+    ]);
+  const session = await auth.api.getSession({ headers: getRequest().headers });
+  if (!session || !(await effectiveHasPermission(session, "contracts"))) return null;
+  const [row] = await db
+    .select({ supplierId: schema.deal.supplierId })
+    .from(schema.contract)
+    .innerJoin(schema.deal, eq(schema.deal.id, schema.contract.dealId))
+    .where(eq(schema.contract.id, contractId));
+  return row?.supplierId ? { supplierId: row.supplierId, session } : null;
+}
+
+/** What the supplier of this contract has given so far — for staff to
+ *  complete. Null when the caller may not, or the contract has no supplier. */
+export const getContractSupplierCompanyFn = createServerFn({ method: "GET" })
+  .inputValidator(z.object({ contractId: z.string().min(1).max(100) }))
+  .handler(async ({ data }): Promise<CompanyDetails | null> => {
+    const found = await contractSupplier(data.contractId);
+    if (!found) return null;
+    const { supplierCompany } = await import("@/server/company-details");
+    return supplierCompany(found.supplierId);
+  });
+
+export const saveContractSupplierCompanyFn = createServerFn({ method: "POST" })
+  .inputValidator(
+    z.object({ contractId: z.string().min(1).max(100), details: companyDetailsInput }),
+  )
+  .handler(
+    async ({ data }): Promise<{ ok: true; complete: boolean } | { ok: false; reason: string }> => {
+      const found = await contractSupplier(data.contractId);
+      if (!found) return { ok: false, reason: "forbidden" };
+      const { saveSupplierCompany } = await import("@/server/company-details");
+      return saveSupplierCompany(found.supplierId, data.details, {
+        userId: found.session.user.id,
+        userName: found.session.user.name,
+        as: "staff",
+      });
+    },
+  );
+
 export type ContractEventView = {
   id: string;
   type: string;

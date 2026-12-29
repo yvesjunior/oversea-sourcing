@@ -22,11 +22,14 @@ import {
   Upload,
 } from "lucide-react";
 import { useTranslation } from "react-i18next";
+import { ContractCompaniesCard } from "@/components/company/ContractCompaniesCard";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
   getContractEventsFn,
+  getContractSupplierCompanyFn,
   getContractsFn,
+  saveContractSupplierCompanyFn,
   regenerateContractContentFn,
   type ContractEventView,
   type ContractView,
@@ -270,6 +273,30 @@ function ContractDetail() {
           </div>
         )}
       </section>
+
+      {/* Both companies' details come before any signature (2026-12-28):
+          asked when an order contract is about to be made, never earlier.
+          Staff may type a supplier's from its paperwork. */}
+      {contract.companies && (
+        <ContractCompaniesCard
+          companies={contract.companies}
+          viewer={canDraft ? "staff" : "buyer"}
+          {...(canDraft
+            ? {
+                staffForm: {
+                  load: () => getContractSupplierCompanyFn({ data: { contractId: contract.id } }),
+                  save: async (details) => {
+                    const result = await saveContractSupplierCompanyFn({
+                      data: { contractId: contract.id, details },
+                    });
+                    if (result.ok) await router.invalidate();
+                    return result.ok;
+                  },
+                },
+              }
+            : {})}
+        />
+      )}
 
       <section className="card-surface p-6">
         <h2 className="text-base font-semibold">{t("contrats.parties")}</h2>

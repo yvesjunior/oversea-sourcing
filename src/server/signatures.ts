@@ -22,8 +22,19 @@ import { db } from "@/database";
 import * as schema from "@/database/schema";
 import type { ContractContent } from "@/database/schema";
 import { signatureProgress, statusFromSignatures } from "@/lib/deal-status";
+import {
+  companyDetailsGate,
+  type CompanyDetailsRefusal,
+  type ContractCompanies,
+} from "@/lib/company-details";
 import { canSupplierSign, supplierAccountKey, type SupplierSignRefusal } from "@/lib/signature";
 import { logAudit } from "@/server/audit";
+import {
+  companyDetailsVerdict,
+  contractCompanies,
+  loadCompanies,
+  type CompanyBook,
+} from "@/server/company-details";
 import { getSetting } from "@/server/platform-settings";
 
 /** Recompute status from the party rows and stamp the contract. Returns the
@@ -125,7 +136,10 @@ export type SupplierContractView = SupplierContractSummary & {
     you: boolean;
   }>;
   /** Why the caller cannot sign right now — null when they can. */
-  refusal: SupplierSignRefusal | null;
+  refusal: SupplierSignRefusal | CompanyDetailsRefusal | null;
+  /** The two companies' details (2026-12-28): owed by both before a contract
+   *  that binds them is signed. Null on a contract that does not wait. */
+  companies: ContractCompanies | null;
 };
 
 type Loaded = {
@@ -192,7 +206,10 @@ async function ownContracts(
   }));
 }
 
-function summary(loaded: Loaded, verdict: "ok" | SupplierSignRefusal): SupplierContractSummary {
+function summary(
+  loaded: Loaded,
+  verdict: "ok" | SupplierSignRefusal | CompanyDetailsRefusal,
+): SupplierContractSummary {
   const progress = signatureProgress(loaded.parties);
   return {
     id: loaded.contract.id,
@@ -216,9 +233,41 @@ export async function listSupplierContracts(
   dealId: string,
 ): Promise<SupplierContractSummary[]> {
   const [contracts, on] = await Promise.all([ownContracts(signer, { dealId }), enabled()]);
-  return contracts.map((loaded) =>
-    summary(loaded, canSupplierSign(loaded.contract, loaded.own, signer, on)),
+  const book = await loadCompanies(contracts.map(companyLine));
+  return contracts.map((loaded) => summary(loaded, verdictFor(loaded, signer, on, book)));
+}
+
+function companyLine(loaded: Loaded): { workspaceId: string; supplierId: string | null } {
+  return { workspaceId: loaded.contract.organizationId, supplierId: loaded.own.supplierId };
+}
+
+/** The supplier's own companies' details are theirs to fill; the buyer's
+ *  never. */
+function companiesOf(loaded: Loaded, book: CompanyBook): ContractCompanies | null {
+  const buyer = loaded.parties.find((party) => party.role === "buyer");
+  return contractCompanies(
+    book,
+    loaded.contract,
+    { buyer: buyer?.name ?? "", supplier: loaded.own.name },
+    loaded.own.supplierId,
+    { buyer: false, supplier: true },
   );
+}
+
+/** May the caller sign — the signing rule, then the two companies' details. */
+function verdictFor(
+  loaded: Loaded,
+  signer: SupplierSigner,
+  on: boolean,
+  book: CompanyBook,
+): "ok" | SupplierSignRefusal | CompanyDetailsRefusal {
+  const verdict = canSupplierSign(loaded.contract, loaded.own, signer, on);
+  if (verdict !== "ok") return verdict;
+  const companies = companiesOf(loaded, book);
+  return companyDetailsGate(loaded.contract.type, "supplier", {
+    buyer: companies?.buyer.complete ?? true,
+    supplier: companies?.supplier.complete ?? true,
+  });
 }
 
 /** One contract, with its text. Null when it is not the caller's to read. */
@@ -228,7 +277,8 @@ export async function readSupplierContract(
 ): Promise<SupplierContractView | null> {
   const [[loaded], on] = await Promise.all([ownContracts(signer, { contractId }), enabled()]);
   if (!loaded) return null;
-  const verdict = canSupplierSign(loaded.contract, loaded.own, signer, on);
+  const book = await loadCompanies([companyLine(loaded)]);
+  const verdict = verdictFor(loaded, signer, on, book);
   const file = loaded.contract.fileId
     ? await db.query.file.findFirst({
         where: eq(schema.file.id, loaded.contract.fileId),
@@ -249,6 +299,7 @@ export async function readSupplierContract(
       you: party.id === loaded.own.id,
     })),
     refusal: verdict === "ok" ? null : verdict,
+    companies: companiesOf(loaded, book),
   };
 }
 
@@ -273,7 +324,8 @@ export async function contractFileForSupplier(
 }
 
 export type SupplierSignResult =
-  { ok: true; status: string } | { ok: false; reason: SupplierSignRefusal | "not_found" };
+  | { ok: true; status: string }
+  | { ok: false; reason: SupplierSignRefusal | CompanyDetailsRefusal | "not_found" };
 
 /**
  * A supplier's person signs their own line.
@@ -292,6 +344,12 @@ export async function signAsSupplier(
   // Not theirs, not sent, or not disclosed: one answer.
   if (!loaded) return { ok: false, reason: "not_found" };
   const on = await enabled();
+  // Both companies' details first (2026-12-28). Checked before the lock: it
+  // is not a race on this row, and the refusal names what is missing.
+  if (canSupplierSign(loaded.contract, loaded.own, signer, on) === "ok") {
+    const details = await companyDetailsVerdict(loaded.contract, "supplier");
+    if (details !== "ok") return { ok: false, reason: details };
+  }
 
   const outcome = await db.transaction(async (tx) => {
     const [party] = await tx
