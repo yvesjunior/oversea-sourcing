@@ -41,15 +41,30 @@ tracked to delivery** — with the PDF report available throughout.
 
 ### START HERE — handoff, 2026-09-14 (read this first)
 
-**Prod = `fd1bb14` (deploy #62, 2026-12-28) — company details from both
-parties before an order contract is signed.** `main` and prod are level, bar
-the commit that records this. Migration **0073** (`supplier_profile`, and the
-signatory's name and title on `organization_profile`) is the last.
-Before it: `6382e56` (deploy #61, same day) — one person, one side: the buyer
+**Prod = `c1f4de6` (deploy #63, 2026-12-28) — a Google sign-up creates the
+account of the Basic / Pro tab.** `main` and prod are level, bar the commit
+that records this. No migration (0073 is the last).
+Before it: `fd1bb14` (deploy #62, same day) — company details from both
+parties before an order contract is signed (migration 0073:
+`supplier_profile`, and the signatory's name and title on
+`organization_profile`); `6382e56` (deploy #61, same day) — one person, one side: the buyer
 never acts for the supplier on their own request or dossier; `14a36d8`
 (deploy #60, same day) — one address for both portals, and a party's own
 contract; `c53064d` (deploy #59, same day) — a supplier is a number to the
 buyer until the buyer signs the mandate.
+
+**Deploy #63 verification** — backup first (`osi-20261228-202141.sql.gz`, 31 M,
+`gzip -t` clean), run from the worktree; the build check passed. After the
+deploy: VM at `c1f4de6`; `web`, `worker`, `worker-research` recreated, running,
+0 restarts, 0 error lines in the first minutes; 74 migrations; counts unchanged
+(27 requests, 13 users, 14 workspaces, 3 offers, 10 Google accounts); `/`,
+`/login`, `/signup` 200, an unknown path 404, `/demandes` 307. On the public
+site: the sign-up page carries « Le compte sera créé en Basic. »;
+`/signup?error=signup_disabled` and `?error=COMPANY_NAME_TAKEN` carry their
+messages; a sign-up start for Google on the Pro tab with no company name is
+answered 400 `COMPANY_NAME_REQUIRED`, and one with an account type that is
+not ours 400 `INVALID_ACCOUNT_TYPE` — neither writes anything. **Not done on
+prod: a real Google sign-up.** No account was created to try it.
 
 **Deploy #62 verification** — backup first (`osi-20261228-195648.sql.gz`, 31 M,
 `gzip -t` clean), run from the worktree; the build check passed. After the
@@ -91,8 +106,8 @@ screen — nobody can be signed in from here; the screens were checked on a
 copy of prod the same day (below). **Nothing on prod can use either feature
 yet**: there is no supplier account and no dossier.
 
-**A Google sign-up follows the Basic / Pro tab — BUILT 2026-12-28 after
-deploy #62, NOT deployed** (owner: "why google signup land as basic, i never
+**A Google sign-up follows the Basic / Pro tab — LIVE on prod since deploy
+#63** (built 2026-12-28 after deploy #62) (owner: "why google signup land as basic, i never
 asked for thst" → "there is a tab to choose either basic or pro, depending of
 where you are trying to create the account, the type is assigned"). No
 migration.

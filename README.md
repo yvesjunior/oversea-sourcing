@@ -747,8 +747,8 @@ the address.
 
 **The tab decides the account — for Google as for the form** (owner,
 2026-12-28: "there is a tab to choose either basic or pro, depending of where
-you are trying to create the account, the type is assigned"; built, not
-deployed). Until then « Continuer avec Google » sent nothing, the server
+you are trying to create the account, the type is assigned"; live since
+deploy #63). Until then « Continuer avec Google » sent nothing, the server
 filled the blank with Basic, and every Google account — 10 on prod — was a
 Basic one whatever tab was showing.
 
