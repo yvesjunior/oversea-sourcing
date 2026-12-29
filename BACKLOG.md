@@ -28,7 +28,7 @@
 | **E11** Settings | Profile, sourcing rules | 🟡 Paramètres + notification prefs live; **password / 2FA / theme / rename (2026-08-27)** live; buyer Abonnement self-service waits for billing |
 | **A** Accounts on both sides · a party's contract | One address for both portals, the switch, a supplier opens a buyer space; `party_contract` | ✅ **LIVE on prod since deploy #60 (2026-12-28)** (migration 0072) — owner's list, priorities 3 and 5; never used on prod yet (no supplier account, no dossier) |
 | **C** Company details at contract time | Both companies' details before an order contract is signed; supplier's « Mon entreprise »; staff entry | ✅ **BUILT 2026-12-28** (migration 0073) — owner's list, priority 4, as the owner defined it: nothing at sign-up, no approval, no documents. ✅ **LIVE on prod since deploy #62 (2026-12-28)**; never used on prod yet (no dossier, no contract) |
-| **F** OSI's commission | Grid by transaction amount, two switches (method, base), units ordered on the dossier, fee statement for buyer and staff, numbered invoice PDF, the finance page | 🟡 **BUILT 2026-12-28, NOT deployed** (migration 0074) — owner's list, priority 7; calculates and invoices, moves no money; taxes, payment tracking and brokers' share not built |
+| **F** OSI's commission | Grid by transaction amount, two switches (method, base), units ordered on the dossier, fee statement for buyer and staff, numbered invoice PDF, the finance page | ✅ **LIVE on prod since deploy #64 (2026-12-28)** (migration 0074) — owner's list, priority 7; calculates and invoices, moves no money; taxes, payment tracking and brokers' share not built |
 | **L** Legal & consent | Legal pages, read-and-accept, editor, cookie notice, headers | 🟡 **lot 1 BUILT 2026-12-28** (migration 0070) — the texts are placeholders until counsel's are published from Documents légaux; nothing is asked of anyone before that |
 
 **MVP1 = E0–E7 + E10.** Definition of done **restated 2026-08-29 by ADR-002**
@@ -42,10 +42,11 @@ tracked to delivery** — with the PDF report available throughout.
 
 ### START HERE — handoff, 2026-09-14 (read this first)
 
-**Prod = `c1f4de6` (deploy #63, 2026-12-28) — a Google sign-up creates the
-account of the Basic / Pro tab.** `main` and prod are level, bar the commit
-that records this. No migration (0073 is the last).
-Before it: `fd1bb14` (deploy #62, same day) — company details from both
+**Prod = `8726a63` (deploy #64, 2026-12-28) — OSI's commission: the grid, the
+fee statement on the dossier, the numbered invoice.** `main` and prod are
+level, bar the commit that records this. Migration **0074** is the last.
+Before it: `c1f4de6` (deploy #63, same day) — a Google sign-up creates the
+account of the Basic / Pro tab (no migration); `fd1bb14` (deploy #62, same day) — company details from both
 parties before an order contract is signed (migration 0073:
 `supplier_profile`, and the signatory's name and title on
 `organization_profile`); `6382e56` (deploy #61, same day) — one person, one side: the buyer
@@ -53,6 +54,21 @@ never acts for the supplier on their own request or dossier; `14a36d8`
 (deploy #60, same day) — one address for both portals, and a party's own
 contract; `c53064d` (deploy #59, same day) — a supplier is a number to the
 buyer until the buyer signs the mandate.
+
+**Deploy #64 verification** — backup first (`osi-20261228-210607.sql.gz`, 31 M,
+`gzip -t` clean), run from the worktree; the build check passed. After the
+deploy: VM at `8726a63`; `web`, `worker`, `worker-research` recreated, running,
+0 restarts, 0 error lines; **75 migrations**; `commission_bracket` and
+`invoice` exist, `invoice_number_seq` exists, `deal` has its three `units_*`
+columns; 0 brackets (the default grid applies: one bracket at 3 %), 0
+invoices, no `fee.*` row; counts unchanged (27 requests, 13 users, 14
+workspaces, 3 offers, 0 dossiers, 0 contracts); `/`, `/login`, `/signup` 200,
+an unknown address 404, `/interne/finance`, `/interne/parametres`,
+`/dossiers/x`, `/transactions` 307 without a session, `/api/invoice-pdf`
+**401** without one; the PDF code and `pdf-lib` are in the image and load
+under the container's Node 22. **Not seen on prod:** any signed-in screen —
+the grid editor, a statement, an invoice. Prod has no dossier, so the first
+real statement will be the first dossier a tester opens.
 
 **Deploy #63 verification** — backup first (`osi-20261228-202141.sql.gz`, 31 M,
 `gzip -t` clean), run from the worktree; the build check passed. After the
@@ -146,9 +162,8 @@ migration.
   person who reads and ticks the documents on the sign-up form, then clicks
   Google, is still asked for them again on the acceptance page (unchanged).
 
-**OSI's commission — BUILT 2026-12-28, NOT on prod** (owner's list,
-priority 7: "lets continue"; migration **0074**, the next deploy would be
-#64). The owner's four answers: the buyer and staff both read it; how a
+**OSI's commission — LIVE on prod since deploy #64** (built 2026-12-28,
+owner's list, priority 7: "lets continue"; migration **0074**). The owner's four answers: the buyer and staff both read it; how a
 bracket applies is a setting ("Staff choose"); the base amount too ("will be
 define, if possible define for multiple option to be choose, switching in
 parameter"); a statement on the dossier **and** a numbered invoice ("both").
