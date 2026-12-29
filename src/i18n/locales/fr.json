@@ -311,6 +311,8 @@
     "submitSignup": "Créer le compte",
     "or": "ou",
     "google": "Continuer avec Google",
+    "googleCreates": "Le compte sera créé en {{type}}.",
+    "googleNoAccount": "Aucun compte OSI n’existe encore pour cette adresse Google. Choisissez votre type de compte, Basic ou Pro, puis continuez avec Google.",
     "noAccount": "Pas encore de compte ?",
     "haveAccount": "Déjà un compte ?",
     "signupLink": "Créer un compte",

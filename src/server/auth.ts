@@ -1,9 +1,10 @@
 import { isExternalAccount, type ExternalAccountType } from "@/lib/account-types";
 import { betterAuth } from "better-auth";
-import { APIError, createAuthMiddleware } from "better-auth/api";
+import { APIError, createAuthMiddleware, getOAuthState } from "better-auth/api";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { organization, twoFactor } from "better-auth/plugins";
 import { checkSignupPayload } from "@/lib/signup-guard";
+import { readSignupIntent, type SignupIntent } from "@/lib/signup-intent";
 import { coversAll, decodeAcceptances } from "@/lib/legal";
 import { documentsOwedAtSignup, recordAcceptances } from "@/server/legal";
 import { orgAc, orgRoles } from "@/lib/org-access";
@@ -25,6 +26,30 @@ const baseURL = process.env["BETTER_AUTH_URL"] ?? "http://localhost:3010";
 const wwwVariant = baseURL.includes("://www.") ? null : baseURL.replace("://", "://www.");
 // Real domain (not localhost/IP) ⇒ share the session cookie across subdomains.
 const isPublicHost = /\.[a-z]{2,}$/i.test(new URL(baseURL).hostname);
+
+/**
+ * The account type a sign-up asks for, checked: one of ours, and a Pro
+ * account carries a company name nobody else has. The errors ARE user-facing
+ * (a form gap, not an attack). Used by both ways of signing up from the
+ * sign-up page — the form and the Google button.
+ */
+async function checkedSignupIntent(raw: {
+  accountType?: unknown;
+  companyName?: unknown;
+}): Promise<SignupIntent> {
+  const read = readSignupIntent(raw);
+  if (!read.ok) throw new APIError("BAD_REQUEST", { message: read.error });
+  if (read.intent.accountType === "organization") {
+    // Organisation names are unique (owner, 2026-08-26) — checked here for a
+    // clear error; the partial unique index (migration 0025) is the
+    // race-proof backstop.
+    const { companyNameTaken } = await import("@/server/workspace-provision");
+    if (await companyNameTaken(read.intent.companyName)) {
+      throw new APIError("BAD_REQUEST", { message: "COMPANY_NAME_TAKEN" });
+    }
+  }
+  return read.intent;
+}
 
 /**
  * The better-auth instance itself. NOT exported: its `api.getSession` answers
@@ -163,6 +188,19 @@ const rawAuth = betterAuth({
         }
         return;
       }
+      // « Continuer avec Google » from the sign-up page (owner, 2026-12-28):
+      // the tab that is showing — Basic or Pro, with the company name —
+      // rides the Google round-trip (`additionalData`) and is read back when
+      // the account is created (databaseHooks.user.create.before). Checked
+      // here first, so that a missing or taken company name is said on the
+      // form, before the person is sent to Google.
+      if (ctx.path === "/sign-in/social") {
+        const body = (ctx.body ?? {}) as { requestSignUp?: unknown; additionalData?: unknown };
+        if (body.requestSignUp === true) {
+          await checkedSignupIntent((body.additionalData ?? {}) as Record<string, unknown>);
+        }
+        return;
+      }
       if (ctx.path !== "/sign-up/email") return;
       const rejection = checkSignupPayload(ctx.body);
       if (rejection) {
@@ -174,30 +212,7 @@ const rawAuth = betterAuth({
       // Signup fork (2026-08-26): the account type must be one of ours, and
       // an organisation signup must carry the company name it will be named
       // after — this error IS user-facing (a form gap, not an attack).
-      const body = ctx.body as { accountType?: unknown; companyName?: unknown };
-      const accountType = body.accountType ?? "individual";
-      if (accountType !== "individual" && accountType !== "organization") {
-        throw new APIError("BAD_REQUEST", { message: "INVALID_ACCOUNT_TYPE" });
-      }
-      if (accountType === "organization") {
-        const companyName = typeof body.companyName === "string" ? body.companyName.trim() : "";
-        if (companyName.length < 2) {
-          throw new APIError("BAD_REQUEST", { message: "COMPANY_NAME_REQUIRED" });
-        }
-        // Organisation names are unique (owner, 2026-08-26) — checked here
-        // for a clear error; the partial unique index (migration 0025) is
-        // the race-proof backstop.
-        const taken = await db.query.organization.findFirst({
-          where: (fields, { and: andOp, inArray: inArrayOp, sql: sqlOp }) =>
-            andOp(
-              inArrayOp(fields.type, ["enterprise", "internal"]),
-              sqlOp`lower(${fields.name}) = ${companyName.toLowerCase()}`,
-            ),
-        });
-        if (taken) {
-          throw new APIError("BAD_REQUEST", { message: "COMPANY_NAME_TAKEN" });
-        }
-      }
+      await checkedSignupIntent(ctx.body as { accountType?: unknown; companyName?: unknown });
       // Read and accept (owner, 2026-12-28): an account is not created
       // unless its form sent the acceptance of every document a buyer owes,
       // AT the version published now. Checked here, not only in the form —
@@ -284,7 +299,17 @@ const rawAuth = betterAuth({
   ...(isGoogleEnabled
     ? {
         socialProviders: {
-          google: { clientId: googleClientId!, clientSecret: googleClientSecret! },
+          google: {
+            clientId: googleClientId!,
+            clientSecret: googleClientSecret!,
+            // An account is only ever CREATED from the sign-up page, where
+            // the Basic / Pro tab says what it is (owner, 2026-12-28). The
+            // sign-in page has no tab: Google there signs in an account that
+            // exists, and sends anyone else to the sign-up page
+            // (`?error=signup_disabled`). The sign-up page asks with
+            // `requestSignUp`.
+            disableImplicitSignUp: true,
+          },
         },
       }
     : {}),
@@ -489,6 +514,25 @@ const rawAuth = betterAuth({
   databaseHooks: {
     user: {
       create: {
+        // An account made through Google carries what the sign-up page's tab
+        // said (owner, 2026-12-28) — it came back with Google's answer. Read
+        // only here: this hook runs for every way an account is made, and
+        // the state exists for one of them alone. Checked again, because
+        // minutes passed at Google: a company name taken meanwhile refuses
+        // the account, and the person is back on the sign-up page with the
+        // reason, instead of in a Basic space they did not choose.
+        before: async (newUser) => {
+          const state = (await getOAuthState().catch(() => null)) as {
+            requestSignUp?: unknown;
+            accountType?: unknown;
+            companyName?: unknown;
+          } | null;
+          if (!state || state.requestSignUp !== true) return;
+          const intent = await checkedSignupIntent(state);
+          return {
+            data: { ...newUser, accountType: intent.accountType, companyName: intent.companyName },
+          };
+        },
         // Every new user gets a personal workspace — solo users are isolated
         // by construction (BACKLOG.md).
         after: async (newUser, context) => {
@@ -543,8 +587,8 @@ const rawAuth = betterAuth({
           // Signup fork (owner, 2026-08-26): ONE workspace per account.
           // Organisation signups get a company workspace named after the
           // company — and NO personal workspace (same reasoning as Q1: dual
-          // workspaces mean dual free allowances). Social signups carry no
-          // accountType and default to individual.
+          // workspaces mean dual free allowances). A Google sign-up carries
+          // the tab chosen on the sign-up page (set by the before-hook above).
           const intent = newUser as { accountType?: string; companyName?: string | null };
           const isOrganisation =
             intent.accountType === "organization" && !!intent.companyName?.trim();

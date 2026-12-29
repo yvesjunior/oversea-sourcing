@@ -233,8 +233,19 @@ describe("there is one way to become a supplier, and one to become a partner", (
   });
 
   it("keeps the public signup to buyer accounts", () => {
+    // The rule itself is `readSignupIntent` (src/lib/signup-intent.ts, with
+    // its own tests: "supplier" and "partner" are refused). What is checked
+    // here is that BOTH doors of the sign-up page go through it — the form,
+    // and the Google button (2026-12-28).
     const auth = SOURCES.find(({ file }) => file === "src/server/auth.ts")!.text;
-    expect(auth).toContain('if (accountType !== "individual" && accountType !== "organization") {');
+    expect(auth).toContain("const read = readSignupIntent(raw);");
+    expect(auth).toContain(
+      "await checkedSignupIntent(ctx.body as { accountType?: unknown; companyName?: unknown });",
+    );
+    expect(auth).toContain(
+      "await checkedSignupIntent((body.additionalData ?? {}) as Record<string, unknown>);",
+    );
+    expect(auth).toContain("const intent = await checkedSignupIntent(state);");
   });
 });
 

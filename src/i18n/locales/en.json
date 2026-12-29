@@ -311,6 +311,8 @@
     "submitSignup": "Create account",
     "or": "or",
     "google": "Continue with Google",
+    "googleCreates": "The account will be created as {{type}}.",
+    "googleNoAccount": "No OSI account exists yet for this Google address. Choose your account type, Basic or Pro, then continue with Google.",
     "noAccount": "No account yet?",
     "haveAccount": "Already have an account?",
     "signupLink": "Create an account",

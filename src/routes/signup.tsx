@@ -6,6 +6,9 @@ import { getAuthConfigFn } from "@/lib/session-fns";
 
 const searchSchema = z.object({
   redirect: z.string().optional(),
+  /** Set by the Google round-trip when it could not create or find the
+   *  account (src/server/auth.ts): shown on the form, nothing else. */
+  error: z.string().optional(),
 });
 
 export const Route = createFileRoute("/signup")({
@@ -33,6 +36,14 @@ export const Route = createFileRoute("/signup")({
 
 function SignupPage() {
   const { googleEnabled, terms } = Route.useLoaderData();
-  const { redirect: target } = Route.useSearch();
-  return <AuthForm mode="signup" googleEnabled={googleEnabled} redirect={target} terms={terms} />;
+  const { redirect: target, error } = Route.useSearch();
+  return (
+    <AuthForm
+      mode="signup"
+      googleEnabled={googleEnabled}
+      googleError={error}
+      redirect={target}
+      terms={terms}
+    />
+  );
 }

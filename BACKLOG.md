@@ -91,6 +91,45 @@ screen — nobody can be signed in from here; the screens were checked on a
 copy of prod the same day (below). **Nothing on prod can use either feature
 yet**: there is no supplier account and no dossier.
 
+**A Google sign-up follows the Basic / Pro tab — BUILT 2026-12-28 after
+deploy #62, NOT deployed** (owner: "why google signup land as basic, i never
+asked for thst" → "there is a tab to choose either basic or pro, depending of
+where you are trying to create the account, the type is assigned"). No
+migration.
+
+- **The fault** — « Continuer avec Google » sent nothing about the account,
+  and the server filled the blank with Basic (commit `1fb0318`, 2026-08-26,
+  the day the Basic / Pro choice was added to the form). On prod: 10 accounts
+  made through Google, 10 Basic.
+- **What changes** — from the sign-up page the button sends the tab and the
+  company name, checked before Google and again when the account is made.
+  From the sign-in page Google no longer creates an account: an unknown
+  address is sent to the sign-up page with a line saying why. README, "The
+  tab decides the account".
+- **Checked** — types clean, lint 0 errors, 1221 tests (26 new), build check
+  passed. The round-trip replayed against a copy of prod (that day's backup,
+  migrated), Google's token and identity answers stubbed, nine cases: Pro tab
+  → `organization` account, `enterprise` workspace named after the company,
+  plan `org_trial`; Basic tab → `individual`, `free`; sign-in page + unknown
+  address → `/signup?error=signup_disabled`, no account; Pro with no name →
+  400 `COMPANY_NAME_REQUIRED`, not sent to Google; a name already used
+  (other letter case) → 400 `COMPANY_NAME_TAKEN`; a name taken while the
+  person is at Google → `/signup?error=COMPANY_NAME_TAKEN`, no account; an
+  existing Pro account signs in from the sign-in page; an existing Basic
+  account clicking Google on the Pro tab is signed in, unchanged, no second
+  workspace; an account type that is not ours → 400. In the browser: the line
+  under the button follows the tab; the two company-name errors show on the
+  form without leaving the page; the two return notices; an unknown `error`
+  value prints nothing.
+- **Not checked** — a real Google sign-in, on any environment: there is no
+  test Google account, and the stub stands in for Google's two answers only.
+  **The first real Google sign-up on prod after the deploy is the real
+  test.** The English strings on screen.
+- **Open, for the owner** — the ten existing Google accounts stay Basic:
+  there is no way in the app to turn a Basic account into a Pro one. And a
+  person who reads and ticks the documents on the sign-up form, then clicks
+  Google, is still asked for them again on the acceptance page (unchanged).
+
 **Company details at contract time — LIVE on prod since deploy #62** (built
 2026-12-28 after deploy #61; owner's list, priority 4: "Build it"; migration
 **0073**). The

@@ -745,6 +745,41 @@ Google accounts arrive with `email_verified = true`. Note the signup guards
 the social route bypasses them, which is defensible since Google has verified
 the address.
 
+**The tab decides the account — for Google as for the form** (owner,
+2026-12-28: "there is a tab to choose either basic or pro, depending of where
+you are trying to create the account, the type is assigned"; built, not
+deployed). Until then « Continuer avec Google » sent nothing, the server
+filled the blank with Basic, and every Google account — 10 on prod — was a
+Basic one whatever tab was showing.
+
+- **From the sign-up page**, the button sends what the form sends: the tab
+  (Basic / Pro) and, for Pro, the company name. They ride the Google
+  round-trip (`additionalData` + `requestSignUp`) and are read back when the
+  account is created (`databaseHooks.user.create.before`, `getOAuthState`).
+  A line under the button says which one it will be: « Le compte sera créé
+  en Pro. »
+- **Checked twice.** Before the person is sent to Google
+  (`/sign-in/social` before-hook): a Pro tab with no company name, or a name
+  already used, is said on the form. And again when the account is made,
+  because minutes passed at Google: a name taken meanwhile **refuses the
+  account** and sends the person back to `/signup?error=COMPANY_NAME_TAKEN`,
+  on the Pro tab — never into a Basic space they did not choose. One rule
+  for both doors: `readSignupIntent` (`src/lib/signup-intent.ts`) +
+  `checkedSignupIntent` (`src/server/auth.ts`).
+- **The sign-in page creates nothing.** It has no tab, so Google there only
+  signs in an account that exists (`disableImplicitSignUp`). An address with
+  no account lands on `/signup?error=signup_disabled`: « Aucun compte OSI
+  n'existe encore pour cette adresse Google. Choisissez votre type de
+  compte… ». The `error` value is only ever matched against three known
+  codes; nothing from the URL is printed.
+- **Someone who already has an account** and clicks Google on the sign-up
+  page is simply signed in; the tab changes nothing for them.
+- **Not built:** turning an existing Basic account into a Pro one. The ten
+  Google accounts made before this stay Basic.
+- **Not possible to try here:** a real Google sign-in (no test Google
+  account). The round-trip was replayed against a copy of prod with Google's
+  two answers stubbed — see BACKLOG.
+
 #### Email verification & password reset (E1 — ✅ built 2026-08-23)
 
 Both flows are **better-auth built-ins configured in `src/server/auth.ts`**,
@@ -1199,8 +1234,10 @@ Rules that keep this simple:
 #### Use cases
 
 ##### UC-1 — Individual signup *(exists today, unchanged)*
-A person signs up (email/password or Google). A personal workspace is created,
-they are its `owner`, subscription = Free. Everything below is additive.
+A person signs up (email/password or Google) on the Basic tab. A personal
+workspace is created, they are its `owner`, subscription = Free. (The Pro tab
+makes a company workspace instead — by either door since 2026-12-28.)
+Everything below is additive.
 
 ##### UC-2 — Create an enterprise workspace
 An authenticated user clicks **"Créer un espace entreprise"** (Paramètres),

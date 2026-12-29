@@ -9,6 +9,7 @@ import { resolveLanguage } from "@/i18n/config";
 import { encodeAcceptances } from "@/lib/legal";
 import type { OwedDocuments } from "@/lib/legal-fns";
 import { HONEYPOT_FIELD } from "@/lib/signup-guard";
+import { COMPANY_NAME_MIN, googleReturnNotice, googleSignupData } from "@/lib/signup-intent";
 import { authClient } from "@/lib/auth-client";
 
 function GoogleIcon() {
@@ -45,12 +46,16 @@ export function AuthForm({
   redirect,
   quickLoginEnabled = false,
   terms,
+  googleError,
 }: {
   mode: "signin" | "signup";
   /** Sign-up only: the documents a new account must read and accept, with
    *  their text (2026-12-28). Empty while none is published. */
   terms?: OwedDocuments;
   googleEnabled: boolean;
+  /** Sign-up only: why Google sent the person back here (`?error=`) — no
+   *  account for that address yet, or a company name that cannot be used. */
+  googleError?: string | undefined;
   redirect?: string | undefined;
   /** Runtime opt-in (SHOW_TEST_LOGIN) — dev builds always show the box. */
   quickLoginEnabled?: boolean;
@@ -58,11 +63,18 @@ export function AuthForm({
   const { t, i18n } = useTranslation();
   const router = useRouter();
   const [name, setName] = useState("");
-  const [accountType, setAccountType] = useState<"individual" | "organization">("individual");
+  // Back from Google with a company-name problem: the person was on the Pro
+  // tab — show it again, the round-trip forgot it.
+  const returnNotice = mode === "signup" ? googleReturnNotice(googleError) : null;
+  const [accountType, setAccountType] = useState<"individual" | "organization">(
+    returnNotice && returnNotice !== "auth.googleNoAccount" ? "organization" : "individual",
+  );
   const [companyName, setCompanyName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(
+    returnNotice && returnNotice !== "auth.googleNoAccount" ? t(returnNotice) : null,
+  );
   const [verifyNotice, setVerifyNotice] = useState(false);
   // Honeypot: hidden from people, irresistible to form-filling bots. Server
   // rejects any signup that arrives with it set (src/server/signup-guard.ts).
@@ -152,8 +164,43 @@ export function AuthForm({
     }
   };
 
-  const onGoogle = () => {
-    void authClient.signIn.social({ provider: "google", callbackURL: target });
+  // « Continuer avec Google ». From the sign-up page it CREATES the account
+  // the tab describes (owner, 2026-12-28): Basic, or Pro with its company
+  // name — the same two things the form sends. From the sign-in page it only
+  // signs in: an address with no account is sent to the sign-up page, where
+  // there is a tab to choose from.
+  const onGoogle = async () => {
+    setError(null);
+    const signupPage = `/signup${redirect ? `?redirect=${encodeURIComponent(redirect)}` : ""}`;
+    if (mode === "signin") {
+      void authClient.signIn.social({
+        provider: "google",
+        callbackURL: target,
+        errorCallbackURL: signupPage,
+      });
+      return;
+    }
+    if (accountType === "organization" && companyName.trim().length < COMPANY_NAME_MIN) {
+      setError(t("auth.errorCompanyRequired"));
+      return;
+    }
+    const result = await authClient.signIn.social({
+      provider: "google",
+      callbackURL: target,
+      errorCallbackURL: signupPage,
+      requestSignUp: true,
+      additionalData: googleSignupData(accountType, companyName),
+    });
+    if (result.error) {
+      const message = result.error.message ?? "";
+      setError(
+        message.includes("COMPANY_NAME_TAKEN")
+          ? t("auth.errorCompanyTaken")
+          : message.includes("COMPANY_NAME_REQUIRED")
+            ? t("auth.errorCompanyRequired")
+            : t("auth.errorGeneric"),
+      );
+    }
   };
 
   // Connection facilitator: one-click sign-in as any seeded demo account.
@@ -198,6 +245,12 @@ export function AuthForm({
           {t(mode === "signin" ? "auth.signinSubtitle" : "auth.signupSubtitle")}
         </p>
       </div>
+
+      {returnNotice === "auth.googleNoAccount" && (
+        <p role="status" className="mt-6 rounded-lg bg-muted p-3 text-sm text-foreground">
+          {t("auth.googleNoAccount")}
+        </p>
+      )}
 
       <form onSubmit={onSubmit} className="mt-8 space-y-4">
         {mode === "signup" && (
@@ -346,9 +399,20 @@ export function AuthForm({
             {t("auth.or")}
             <span className="h-px flex-1 bg-border" />
           </div>
-          <Button type="button" variant="outline" size="lg" className="w-full" onClick={onGoogle}>
+          <Button
+            type="button"
+            variant="outline"
+            size="lg"
+            className="w-full"
+            onClick={() => void onGoogle()}
+          >
             <GoogleIcon /> {t("auth.google")}
           </Button>
+          {mode === "signup" && (
+            <p className="mt-2 text-center text-xs text-muted-foreground">
+              {t("auth.googleCreates", { type: t(`auth.accountTypes.${accountType}`) })}
+            </p>
+          )}
         </>
       )}
 
