@@ -1458,7 +1458,8 @@ still withholds its session from every customer function.
   are asked when the link is attached, the client terms when the space is
   opened, and a new version of either is asked again like anyone's.
 
-**One person, one side** (owner, 2026-12-28: "Block it"). An account on both
+**One person, one side** (owner, 2026-12-28: "Block it"; live since deploy
+#61). An account on both
 sides can face itself: its workspace made the request, and its own address is
 a contact of the supplier OSI asked. The rule is `onOwnSide`
 (`src/lib/account-types.ts`): **on a request or a dossier that belongs to a

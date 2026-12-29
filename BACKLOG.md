@@ -40,10 +40,24 @@ tracked to delivery** — with the PDF report available throughout.
 
 ### START HERE — handoff, 2026-09-14 (read this first)
 
-**Prod = `14a36d8` (deploy #60, 2026-12-28) — one address for both portals,
-and a party's own contract.** `main` and prod are level, bar the commit that
-records this. Migration 0072. Before it: `c53064d` (deploy #59, same day) — a
-supplier is a number to the buyer until the buyer signs the mandate.
+**Prod = `6382e56` (deploy #61, 2026-12-28) — one person, one side: the buyer
+never acts for the supplier on their own request or dossier.** `main` and prod
+are level, bar the commit that records this. No migration (0072 is the last).
+Before it: `14a36d8` (deploy #60, same day) — one address for both portals,
+and a party's own contract; `c53064d` (deploy #59, same day) — a supplier is a
+number to the buyer until the buyer signs the mandate.
+
+**Deploy #61 verification** — backup first (`osi-20261228-190808.sql.gz`, 31 M,
+`gzip -t` clean), run from the worktree; the build check passed. After the
+deploy: VM at `6382e56`; `web`, `worker`, `worker-research` recreated, running,
+0 restarts, 0 error lines in the first minutes; 73 migrations; counts unchanged
+(27 requests, 13 users, 14 workspaces, 3 offers, 0 dossiers, 0 contracts,
+0 supplier links); `/`, `/login`, `/signup` 200, an unknown path 404,
+`/demandes` and `/portail` 307, a `POST` with no session on the portal upload
+route 401, a well-formed unknown invitation link 200 with « Ce lien n'est pas
+valide ». **Seen in passing, older than this deploy:** an invitation link cut
+shorter than 20 characters fails the input check and shows the generic error
+page with a 500 instead of « lien non valide » — cosmetic, not fixed.
 
 **Deploy #60 verification** — backup first (`osi-20261228-184822.sql.gz`, 31 M,
 `gzip -t` clean), run from the worktree (the main checkout still lacks the
@@ -100,8 +114,8 @@ contract*.
   pass); the emails themselves (mail was silenced: `contract_to_sign` reuses
   the existing template); an account created through Google attaching a
   supplier; a signed-in screen on prod.
-- **One person, one side — BUILT 2026-12-28 after deploy #60, not deployed**
-  (owner: "Block it"). Deploy #60 left one person able to be the buyer *and*
+- **One person, one side — LIVE on prod since deploy #61** (built 2026-12-28
+  after deploy #60; owner: "Block it"). Deploy #60 left one person able to be the buyer *and*
   the supplier's person on the same dossier and sign both lines. Now, on a
   request or dossier of a workspace the account is a member of, the supplier
   side is closed to it (`onOwnSide`): RFQs, dossier, messages, milestones,
@@ -115,9 +129,9 @@ contract*.
   its contract, its file (404), an upload (404) and a proof (404), while she
   still reads and signs it as the buyer; staff see « Peut aussi signer dans
   son portail » on the other client's contract and not on hers; a link sent
-  to the request's own client shows the refusal. **On prod until the next
-  deploy, the limit stands** — and nothing on prod can reach it yet (no
-  supplier account, no dossier).
+  to the request's own client shows the refusal. Not seen on a screen: the
+  portal's RFQ list leaving out an own request (the copy had no RFQ sent
+  through a round) — that one rests on the code and the source test.
 - **Guides** — the buyer guide and the staff training were updated the same
   day, after the deploy.
 
